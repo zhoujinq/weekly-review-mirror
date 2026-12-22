@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.0</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f5f3ef;
+      --paper: #fffdf9;
+      --paper-alt: #ece8df;
+      --ink: #24241f;
+      --ink-muted: #66665e;
+      --green: #2f5d45;
+      --green-dark: #234634;
+      --green-bg: #e6efe6;
+      --green-border: #b9d2c0;
+      --ochre: #9a5b2e;
+      --ochre-bg: #f6ebdf;
+      --red: #9b3a2f;
+      --red-bg: #f7e6e2;
+      --border: #dcd8cf;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      line-height: 1.6;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+    a { color: var(--green); }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+    header.hero { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+    .eyebrow { color: var(--green); font-weight: 600; letter-spacing: .08em; font-size: 13px; }
+    h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.25; }
+    .lede { margin: 0; color: var(--ink-muted); max-width: 720px; }
+    .ver { display: inline-block; border: 1px solid var(--green-border); background: var(--green-bg); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+    nav.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+    nav.tabs a { text-decoration: none; border: 1px solid var(--border); background: var(--paper); border-radius: 999px; padding: 6px 14px; font-size: 14px; }
+    nav.tabs a:hover { border-color: var(--green); }
+    .banner { display: none; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; font-size: 14px; }
+    .banner.show { display: block; }
+    .banner.warn { background: var(--ochre-bg); color: var(--ochre); border: 1px solid #e3c9ad; }
+    section.module { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 22px; }
+    .module-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 21px; }
+    h2 .tag { color: var(--green); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-right: 8px; }
+    h3 { font-size: 16px; margin: 18px 0 8px; }
+    .hint { color: var(--ink-muted); font-size: 13px; margin: 0; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+    label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+    label .opt { font-weight: 400; color: var(--ink-muted); font-size: 12px; }
+    input[type="text"], input[type="week"], textarea, select {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--ink);
+      padding: 9px 11px; font: inherit; font-size: 14px;
+    }
+    textarea { resize: vertical; min-height: 64px; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--green-border); border-color: var(--green); }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .row > div { flex: 1 1 180px; min-width: 0; }
+    .scores { display: flex; gap: 6px; flex-wrap: wrap; }
+    .scores label { margin: 0; font-weight: 500; cursor: pointer; }
+    .scores input { position: absolute; opacity: 0; pointer-events: none; }
+    .scores span { display: inline-block; min-width: 40px; text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; background: #fff; }
+    .scores input:checked + span { background: var(--green); color: #fff; border-color: var(--green); }
+    .scores input:focus-visible + span { outline: 2px solid var(--ochre); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button { font: inherit; font-size: 14px; border-radius: 9px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--paper-alt); color: var(--ink); }
+    button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    button.primary:hover { background: var(--green-dark); }
+    button.small { padding: 4px 9px; font-size: 12.5px; }
+    button.danger { color: var(--red); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .alert { display: none; border-radius: 10px; padding: 9px 12px; margin-top: 12px; font-size: 13.5px; }
+    .alert.show { display: block; }
+    .alert.ok { background: var(--green-bg); color: var(--green-dark); border: 1px solid var(--green-border); }
+    .alert.err { background: var(--red-bg); color: var(--red); border: 1px solid #e5bdb6; }
+    .alert.warn { background: var(--ochre-bg); color: var(--ochre); border: 1px solid #e3c9ad; }
+    .alert ul { margin: 4px 0 0; padding-left: 18px; }
+    .cards { display: grid; gap: 12px; }
+    .empty { color: var(--ink-muted); border: 1px dashed var(--border); border-radius: 10px; padding: 16px; text-align: center; font-size: 14px; }
+    article.card { border: 1px solid var(--border); border-radius: 12px; background: var(--bg); padding: 14px; }
+    article.card.verified { border-color: var(--green-border); background: #f1f6f1; }
+    .card-top { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+    .card-title { font-weight: 700; }
+    .pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; border: 1px solid var(--border); background: #fff; color: var(--ink-muted); }
+    .pill.green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+    .pill.ochre { background: var(--ochre-bg); color: var(--ochre); border-color: #e3c9ad; }
+    .four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .cell { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 13.5px; }
+    .cell b { display: block; color: var(--green); font-size: 12.5px; margin-bottom: 2px; }
+    .cell.rule { border-color: var(--green-border); }
+    .better { margin-top: 8px; font-size: 13.5px; color: var(--ink-muted); }
+    .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .col { border: 1px solid var(--border); border-radius: 12px; background: var(--bg); padding: 12px; min-height: 120px; }
+    .col h3 { margin: 0 0 6px; font-size: 15px; }
+    .col ol, .col ul { margin: 0; padding-left: 20px; font-size: 13.5px; }
+    .col li { margin: 3px 0; }
+    .col .derived { color: var(--ochre); }
+    pre.md { white-space: pre-wrap; word-break: break-word; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; max-height: 420px; overflow: auto; }
+    .chart { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg); }
+    .chart svg { display: block; width: 100%; height: auto; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat .k { color: var(--ink-muted); font-size: 12.5px; }
+    .stat .v { font-size: 22px; font-weight: 700; color: var(--green); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { color: var(--ink-muted); font-weight: 600; }
+    .table-scroll { overflow-x: auto; }
+    ul.rules { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+    ul.rules li { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; border: 1px solid var(--border); background: #fff; border-radius: 9px; padding: 7px 10px; font-size: 13.5px; }
+    footer { color: var(--ink-muted); font-size: 13px; text-align: center; margin-top: 30px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    @media (max-width: 820px) {
+      .grid-2, .cols { grid-template-columns: minmax(0, 1fr); }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      h1 { font-size: 25px; }
+      section.module { padding: 16px; }
+    }
+    @media (max-width: 480px) {
+      .four { grid-template-columns: minmax(0, 1fr); }
+      .wrap { padding: 18px 12px 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">WEEKLY REVIEW MIRROR</div>
+        <h1>周周蠢 · 决策复盘镜子</h1>
+        <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
+      </div>
+      <span class="ver">v0.1.0</span>
+    </header>
+
+    <nav class="tabs" aria-label="模块导航">
+      <a href="#module-a">A · 决策回顾卡</a>
+      <a href="#module-b">B · 碎片整理台</a>
+      <a href="#module-c">C · 历周进化趋势</a>
+    </nav>
+
+    <div id="storage-banner" class="banner warn" role="status"></div>
+
+    <!-- ======================= Module A ======================= -->
+    <section class="module" id="module-a" aria-labelledby="title-a">
+      <div class="module-head">
+        <h2 id="title-a"><span class="tag">A</span>「周周蠢」决策回顾卡生成器</h2>
+        <p class="hint">四格必填 · 决策质量 1–5 分 · 可标记「已验证避坑」</p>
+      </div>
+      <div class="grid-2">
+        <form id="card-form" novalidate>
+          <label for="f-title">决策标题 <span class="opt">（可选，留空取卡点前 24 字）</span></label>
+          <input type="text" id="f-title" maxlength="80" placeholder="例如：跳过回归直接合并">
+          <div class="row">
+            <div>
+              <label for="f-week">所属周次</label>
+              <input type="week" id="f-week">
+            </div>
+          </div>
+          <label for="f-blocker">① 当时面对的卡点</label>
+          <textarea id="f-blocker" placeholder="当时被什么卡住？约束是什么？"></textarea>
+          <label for="f-decision">② 当时怎么拍板的</label>
+          <textarea id="f-decision" placeholder="当时选了哪条路？依据是什么？"></textarea>
+          <label for="f-foolish">③ 回头看哪里蠢 / 漏算了什么</label>
+          <textarea id="f-foolish" placeholder="结果怎样？漏掉了哪个变量或信号？"></textarea>
+          <label for="f-better">如果重来一遍的更优解 <span class="opt">（可选）</span></label>
+          <textarea id="f-better" placeholder="以现在的信息，重来会怎么做？"></textarea>
+          <label for="f-rule">④ 下次触发同类场景的防复发硬规则</label>
+          <textarea id="f-rule" placeholder="写成「当……时，必须……」，要能检查是否执行"></textarea>
+          <label id="score-label">决策质量打分（1 = 明显失误，5 = 事后看依然最优）</label>
+          <div class="scores" role="radiogroup" aria-labelledby="score-label">
+            <label><input type="radio" name="score" value="1"><span>1</span></label>
+            <label><input type="radio" name="score" value="2"><span>2</span></label>
+            <label><input type="radio" name="score" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="score" value="4"><span>4</span></label>
+            <label><input type="radio" name="score" value="5"><span>5</span></label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="btn-save-card">生成并保存回顾卡</button>
+            <button type="button" id="btn-sample-card">载入虚构示例</button>
+            <button type="button" id="btn-reset-form">清空表单</button>
+          </div>
+          <div id="card-alert" class="alert" role="status"></div>
+        </form>
+        <div>
+          <div class="module-head" style="margin-bottom:8px">
+            <h3 style="margin:0">已保存的回顾卡 <span class="pill" id="card-count">0 张</span></h3>
+            <div class="actions" style="margin:0">
+              <button type="button" class="small" id="btn-sample-all">载入整套虚构示例（4 周）</button>
+              <button type="button" class="small danger" id="btn-clear-cards">清空全部</button>
+            </div>
+          </div>
+          <div id="card-list" class="cards" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= Module B ======================= -->
+    <section class="module" id="module-b" aria-labelledby="title-b">
+      <div class="module-head">
+        <h2 id="title-b"><span class="tag">B</span>本周原始碎片 → 结构化周复盘整理台</h2>
+        <p class="hint">粘贴每日流水或 Agent 会话摘要（纯文本 / Markdown），自动归类为三栏草稿</p>
+      </div>
+      <label for="fragments">本周原始碎片</label>
+      <textarea id="fragments" style="min-height:180px" placeholder="例如：&#10;- 完成：……&#10;- 踩坑：……&#10;- 下周：……"></textarea>
+      <div class="actions">
+        <button type="button" class="primary" id="btn-organize">整理成三栏草稿</button>
+        <button type="button" id="btn-sample-fragments">载入虚构碎片示例</button>
+        <button type="button" id="btn-clear-fragments">清空碎片</button>
+      </div>
+      <div class="cols" id="frag-cols">
+        <div class="col"><h3>✅ 真实产出 <span class="pill" id="cnt-outputs">0</span></h3><ul id="col-outputs"></ul></div>
+        <div class="col"><h3>🪞 踩坑与周周蠢 <span class="pill" id="cnt-pitfalls">0</span></h3><ul id="col-pitfalls"></ul></div>
+        <div class="col"><h3>🎯 下周 Top 3 聚焦</h3><ol id="col-next"></ol></div>
+      </div>
+      <p class="hint" id="notes-hint" style="margin-top:8px"></p>
+      <div class="row" style="margin-top:10px; align-items:flex-end">
+        <div style="flex:0 1 220px">
+          <label for="report-week">报告周次</label>
+          <input type="week" id="report-week">
+        </div>
+        <div class="actions" style="margin-top:0">
+          <button type="button" id="btn-copy-report">复制 Markdown 周复盘</button>
+          <button type="button" id="btn-download-report">下载 .md</button>
+        </div>
+      </div>
+      <div id="report-alert" class="alert" role="status"></div>
+      <h3>Markdown 周复盘报告预览</h3>
+      <pre class="md" id="report-preview" aria-live="polite"></pre>
+    </section>
+
+    <!-- ======================= Module C ======================= -->
+    <section class="module" id="module-c" aria-labelledby="title-c">
+      <div class="module-head">
+        <h2 id="title-c"><span class="tag">C</span>历周决策进化趋势</h2>
+        <p class="hint">纯 SVG 折线：每周平均决策分 + 防复发硬规则库累计条数</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">回顾卡总数</div><div class="v" id="stat-cards">0</div></div>
+        <div class="stat"><div class="k">覆盖周数</div><div class="v" id="stat-weeks">0</div></div>
+        <div class="stat"><div class="k">总体平均决策分</div><div class="v" id="stat-avg">–</div></div>
+        <div class="stat"><div class="k">规则库（已验证）</div><div class="v" id="stat-rules">0（0）</div></div>
+      </div>
+      <div class="chart" id="trend-chart"></div>
+      <div id="trend-diag" class="alert show ok" role="status"></div>
+      <div class="table-scroll">
+        <table id="trend-table" aria-label="历周统计表">
+          <thead><tr><th>周次</th><th>卡数</th><th>平均决策分</th><th>新增规则</th><th>累计规则</th><th>已验证卡</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h3>防复发硬规则库</h3>
+      <p class="hint">相同规则自动去重；任一关联卡片标记「已验证避坑」后，该规则显示为已验证。</p>
+      <ul class="rules" id="rule-library"></ul>
+    </section>
+
+    <footer>Weekly Review Mirror v0.1.0 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+  </div>
+
+  <script id="core-logic">
+    (function (root) {
+      "use strict";
+
+      var VERSION = "0.1.0";
+      var STORAGE_KEY = "weekly-review-mirror:v1";
+      var SCHEMA = 1;
+      var MIN_FIELD_LEN = 4;
+      var FIELDS = [
+        { key: "blocker", label: "① 当时面对的卡点" },
+        { key: "decision", label: "② 当时怎么拍板的" },
+        { key: "foolish", label: "③ 回头看哪里蠢 / 漏算了什么" },
+        { key: "rule", label: "④ 防复发硬规则" }
+      ];
+
+      function str(v) { return v == null ? "" : String(v); }
+      function clean(v) { return str(v).replace(/\s+/g, " ").trim(); }
+
+      function escapeHtml(value) {
+        return str(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function mdSafe(value) {
+        return str(value).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function pad2(n) { return (n < 10 ? "0" : "") + n; }
+      function localDateKey(d) {
+        d = d instanceof Date ? d : new Date(d);
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+      }
+      function isoWeekKey(date) {
+        var d = date instanceof Date ? date : new Date(date);
+        if (isNaN(d.getTime())) return "";
+        var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        var day = t.getUTCDay() || 7;
+        t.setUTCDate(t.getUTCDate() + 4 - day);
+        var yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+        var week = Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
+        return t.getUTCFullYear() + "-W" + pad2(week);
+      }
+      function isWeekKey(w) {
+        if (!/^\d{4}-W\d{2}$/.test(str(w))) return false;
+        var n = Number(w.slice(6));
+        return n >= 1 && n <= 53;
+      }
+      function weekIndex(w) { return Number(w.slice(0, 4)) * 53 + Number(w.slice(6)); }
+      function compareWeeks(a, b) { return weekIndex(a) - weekIndex(b); }
+
+      var VAGUE = /^(懂了|略|ok|okay|无|没有|不知道|同上|待定|下次注意|以后注意|小心点|多检查|注意|n\/a|na|\/|-|—)$/i;
+
+      function validateCard(input) {
+        input = input || {};
+        var errors = [];
+        var value = {};
+        FIELDS.forEach(function (f) {
+          var v = clean(input[f.key]);
+          value[f.key] = v;
+          if (!v) errors.push({ field: f.key, code: "REQUIRED", message: f.label + "不能为空" });
+          else if (VAGUE.test(v)) errors.push({ field: f.key, code: "VAGUE", message: f.label + "太笼统，要写成具体事实或可执行动作" });
+          else if (v.length < MIN_FIELD_LEN) errors.push({ field: f.key, code: "TOO_SHORT", message: f.label + "至少写 " + MIN_FIELD_LEN + " 个字，写清楚具体内容" });
+        });
+        value.better = clean(input.better);
+        value.title = clean(input.title) || value.blocker.slice(0, 24);
+
+        var score = Number(input.score);
+        if (!Number.isInteger(score) || score < 1 || score > 5) {
+          errors.push({ field: "score", code: "BAD_SCORE", message: "决策质量分必须是 1–5 的整数" });
+        }
+        value.score = score;
+
+        var week = clean(input.week);
+        if (!week) week = isoWeekKey(new Date());
+        if (!isWeekKey(week)) errors.push({ field: "week", code: "BAD_WEEK", message: "周次格式应为 YYYY-Www，例如 2026-W52" });
+        value.week = week;
+
+        var warnings = [];
+        if (value.rule && /^(下次|以后)?(注意|小心|努力|尽量|记住)/.test(value.rule)) {
+          warnings.push("防复发规则像口号（“注意 / 尽量”），建议写成「当……时，必须……」的可检查动作");
+        }
+        return { ok: errors.length === 0, errors: errors, warnings: warnings, value: value };
+      }
+
+      function makeId(now, rand) {
+        var t = (now instanceof Date ? now.getTime() : Date.now()).toString(36);
+        var r = Math.floor((typeof rand === "number" ? rand : Math.random()) * 1e8).toString(36);
+        return "c" + t + r;
+      }
+
+      function normalizeRule(text) {
+        return clean(text)
+          .toLowerCase()
+          .replace(/[\s，。；：、！？,.;:!?“”"'‘’（）()\[\]【】《》<>「」·\-—_]/g, "");
+      }
+
+      function clone(c) { var o = {}; for (var k in c) o[k] = c[k]; return o; }
+
+      function addCard(cards, input, opts) {
+        opts = opts || {};
+        cards = Array.isArray(cards) ? cards : [];
+        var v = validateCard(input);
+        if (!v.ok) return { ok: false, errors: v.errors, warnings: v.warnings, cards: cards };
+        var now = opts.now instanceof Date ? opts.now : new Date();
+        var card = {
+          id: opts.id || makeId(now, opts.rand),
+          week: v.value.week,
+          date: localDateKey(now),
+          title: v.value.title,
+          blocker: v.value.blocker,
+          decision: v.value.decision,
+          foolish: v.value.foolish,
+          better: v.value.better,
+          rule: v.value.rule,
+          score: v.value.score,
+          verified: opts.verified === true,
+          createdAt: now.toISOString()
+        };
+        var key = normalizeRule(card.rule);
+        var duplicateOf = null;
+        for (var i = 0; i < cards.length; i++) {
+          if (normalizeRule(cards[i].rule) === key) { duplicateOf = cards[i].id; break; }
+        }
+        return { ok: true, card: card, cards: cards.concat([card]), duplicateRule: !!duplicateOf, duplicateOf: duplicateOf, warnings: v.warnings };
+      }
+
+      function toggleVerified(cards, id) {
+        var found = false;
+        var next = (cards || []).map(function (c) {
+          if (c.id !== id) return c;
+          found = true;
+          var copy = clone(c);
+          copy.verified = !c.verified;
+          return copy;
+        });
+        return { ok: found, cards: next };
+      }
+
+      function removeCard(cards, id) {
+        return (cards || []).filter(function (c) { return c.id !== id; });
+      }
+
+      function buildRuleLibrary(cards) {
+        var map = {};
+        var order = [];
+        (cards || []).slice().sort(function (a, b) {
+          return compareWeeks(a.week, b.week) || str(a.createdAt).localeCompare(str(b.createdAt));
+        }).forEach(function (c) {
+          var key = normalizeRule(c.rule);
+          if (!key) return;
+          if (!map[key]) {
+            map[key] = { key: key, rule: c.rule, firstWeek: c.week, count: 0, verified: false, cardIds: [] };
+            order.push(key);
+          }
+          map[key].count += 1;
+          map[key].cardIds.push(c.id);
+          if (c.verified) map[key].verified = true;
+        });
+        return order.map(function (k) { return map[k]; });
+      }
+
+      function round2(n) { return Math.round(n * 100) / 100; }
+
+      function computeWeeklyTrend(cards) {
+        var byWeek = {};
+        (cards || []).forEach(function (c) {
+          if (!c || !isWeekKey(c.week)) return;
+          if (!byWeek[c.week]) byWeek[c.week] = [];
+          byWeek[c.week].push(c);
+        });
+        var weeks = Object.keys(byWeek).sort(compareWeeks);
+        var seen = {};
+        var cumulative = 0;
+        var points = weeks.map(function (w) {
+          var list = byWeek[w];
+          var sum = 0, verified = 0, newRules = 0;
+          list.forEach(function (c) {
+            sum += Number(c.score) || 0;
+            if (c.verified) verified += 1;
+            var key = normalizeRule(c.rule);
+            if (key && !seen[key]) { seen[key] = true; newRules += 1; }
+          });
+          cumulative += newRules;
+          return { week: w, count: list.length, avgScore: round2(sum / list.length), newRules: newRules, cumulativeRules: cumulative, verifiedCount: verified };
+        });
+        var trend = "insufficient";
+        var delta = null;
+        if (points.length >= 2) {
+          delta = round2(points[points.length - 1].avgScore - points[points.length - 2].avgScore);
+          trend = delta > 0.05 ? "up" : delta < -0.05 ? "down" : "flat";
+        }
+        var valid = (cards || []).filter(function (c) { return c && isWeekKey(c.week); });
+        var overallAvg = valid.length ? round2(valid.reduce(function (s, c) { return s + (Number(c.score) || 0); }, 0) / valid.length) : 0;
+        return { points: points, trend: trend, delta: delta, overallAvg: overallAvg, totalRules: cumulative, totalCards: valid.length };
+      }
+
+      function diagnoseTrend(trend) {
+        if (!trend || !trend.points.length) return "还没有决策卡。先在模块 A 写下本周第一张「周周蠢」卡。";
+        if (trend.trend === "insufficient") return "目前只有 1 周数据。再积累 1 周，就能看出平均决策分是在上升还是原地打转。";
+        var last = trend.points[trend.points.length - 1];
+        var prev = trend.points[trend.points.length - 2];
+        if (trend.trend === "up") return "最近一周平均决策分 " + last.avgScore + "，比上一周 " + prev.avgScore + " 上升 " + trend.delta + "。继续把每条教训固化成硬规则。";
+        if (trend.trend === "down") return "最近一周平均决策分 " + last.avgScore + "，比上一周 " + prev.avgScore + " 下降 " + Math.abs(trend.delta) + "。回看规则库里尚未验证的规则，检查是否又在同类场景犯蠢。";
+        return "最近两周平均决策分持平（" + last.avgScore + "）。挑一条重复出现的卡点，把对应规则写得更硬、更容易检查。";
+      }
+
+      function buildTrendSvg(trend, opts) {
+        opts = opts || {};
+        var W = opts.width || 720, H = opts.height || 300;
+        var padL = 44, padR = 48, padT = 24, padB = 56;
+        var pts = (trend && trend.points) || [];
+        var innerW = W - padL - padR, innerH = H - padT - padB;
+        var out = [];
+        out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="历周决策进化趋势图" class="trend-svg">');
+        out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#f5f3ef"/>');
+        if (!pts.length) {
+          out.push('<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" fill="#6b6b63" font-size="15">暂无数据：保存第一张决策卡后这里会出现趋势</text>');
+          out.push("</svg>");
+          return out.join("");
+        }
+        var maxRules = Math.max(1, pts[pts.length - 1].cumulativeRules);
+        var n = pts.length;
+        function x(i) { return n === 1 ? padL + innerW / 2 : padL + (innerW * i) / (n - 1); }
+        function yScore(s) { return padT + innerH * (1 - (s - 1) / 4); }
+        function yRules(r) { return padT + innerH * (1 - r / maxRules); }
+        for (var s = 1; s <= 5; s++) {
+          var yy = yScore(s).toFixed(1);
+          out.push('<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="#dcd8cf" stroke-width="1"/>');
+          out.push('<text x="' + (padL - 8) + '" y="' + (Number(yy) + 4).toFixed(1) + '" text-anchor="end" fill="#2f5d45" font-size="12">' + s + '</text>');
+        }
+        for (var g = 0; g <= 2; g++) {
+          var rv = Math.round((maxRules * g) / 2);
+          out.push('<text x="' + (W - padR + 8) + '" y="' + (yRules(rv) + 4).toFixed(1) + '" text-anchor="start" fill="#9a5b2e" font-size="12">' + rv + '</text>');
+        }
+        var step = Math.max(1, Math.ceil(n / 6));
+        pts.forEach(function (p, i) {
+          if (i % step !== 0 && i !== n - 1) return;
+          out.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - padB + 22) + '" text-anchor="middle" fill="#4a4a44" font-size="12">' + escapeHtml(p.week) + '</text>');
+        });
+        var lineA = pts.map(function (p, i) { return x(i).toFixed(1) + "," + yScore(p.avgScore).toFixed(1); }).join(" ");
+        var lineB = pts.map(function (p, i) { return x(i).toFixed(1) + "," + yRules(p.cumulativeRules).toFixed(1); }).join(" ");
+        out.push('<polyline fill="none" stroke="#9a5b2e" stroke-width="2" stroke-dasharray="6 4" points="' + lineB + '"/>');
+        out.push('<polyline fill="none" stroke="#2f5d45" stroke-width="2.5" points="' + lineA + '"/>');
+        pts.forEach(function (p, i) {
+          out.push('<circle cx="' + x(i).toFixed(1) + '" cy="' + yRules(p.cumulativeRules).toFixed(1) + '" r="3.5" fill="#9a5b2e"><title>' + escapeHtml(p.week + " 累计规则 " + p.cumulativeRules + " 条") + '</title></circle>');
+          out.push('<circle cx="' + x(i).toFixed(1) + '" cy="' + yScore(p.avgScore).toFixed(1) + '" r="4.5" fill="#2f5d45"><title>' + escapeHtml(p.week + " 平均决策分 " + p.avgScore + "（" + p.count + " 张卡）") + '</title></circle>');
+        });
+        var ly = H - 12;
+        out.push('<g font-size="12"><rect x="' + padL + '" y="' + (ly - 6) + '" width="14" height="3" fill="#2f5d45"/><text x="' + (padL + 20) + '" y="' + ly + '" fill="#2f5d45">平均决策分（左轴 1–5）</text>');
+        out.push('<rect x="' + (padL + 190) + '" y="' + (ly - 6) + '" width="14" height="3" fill="#9a5b2e"/><text x="' + (padL + 210) + '" y="' + ly + '" fill="#9a5b2e">防复发硬规则累计（右轴）</text></g>');
+        out.push("</svg>");
+        return out.join("");
+      }
+
+      var HEADING_RULES = [
+        { bucket: "next", re: /(下周|下一步|计划|聚焦|待办|todo|next|plan|focus)/i },
+        { bucket: "pitfalls", re: /(踩坑|周周蠢|卡点|问题|教训|失败|坑|issue|problem|blocker|retro)/i },
+        { bucket: "outputs", re: /(产出|成果|完成|交付|done|shipped|accomplish|deliver)/i }
+      ];
+      var NEXT_RE = /(下周|下一步|接下来要|明天要|计划|待办|打算|todo|next week|follow[- ]?up|后续要)/i;
+      var PIT_RE = /(踩坑|坑|蠢|返工|漏|忘了|忘记|卡住|卡在|卡了|阻塞|失败|报错|出错|错误|bug|延期|拖到|拖延|翻车|误判|后悔|没验证|没测|没跑|没确认|没搜|没留下|没有书面|重复|又犯|绕了|白做|推翻|口头|error|fail|blocked|stuck|broke)/i;
+      var OUT_RE = /(完成|产出|交付|上线|发布|做完|写完|提交|合并|修复|跑通|通过|落地|搞定|shipped|done|merged|fixed|released|delivered)/i;
+
+      function stripMarkup(line) {
+        return str(line)
+          .replace(/^\s*>+\s?/, "")
+          .replace(/^\s*(?:[-*+•·]|\d+[.)、]|[（(]\d+[）)])\s+/, "")
+          .replace(/^\s*\[[ xX✓]?\]\s*/, "")
+          .replace(/\*\*(.+?)\*\*/g, "$1")
+          .replace(/__(.+?)__/g, "$1")
+          .replace(/\x60([^\x60]+)\x60/g, "$1")
+          .trim();
+      }
+
+      function classifyLine(text, section) {
+        if (NEXT_RE.test(text)) return "next";
+        if (PIT_RE.test(text)) return "pitfalls";
+        if (OUT_RE.test(text)) return "outputs";
+        if (section) return section;
+        return "notes";
+      }
+
+      function dedupeKeepOrder(list) {
+        var seen = {};
+        var out = [];
+        list.forEach(function (t) {
+          var k = normalizeRule(t);
+          if (!k || seen[k]) return;
+          seen[k] = true;
+          out.push(t);
+        });
+        return out;
+      }
+
+      function headingBucket(h) {
+        for (var i = 0; i < HEADING_RULES.length; i++) if (HEADING_RULES[i].re.test(h)) return HEADING_RULES[i].bucket;
+        return null;
+      }
+
+      function organizeFragments(raw) {
+        var lines = str(raw).replace(/\r\n?/g, "\n").split("\n");
+        var buckets = { outputs: [], pitfalls: [], next: [], notes: [] };
+        var section = null;
+        var inCode = false;
+        var total = 0;
+        lines.forEach(function (line) {
+          if (/^\s*\x60\x60\x60/.test(line)) { inCode = !inCode; return; }
+          if (inCode) return;
+          if (/^\s*\|?\s*:?-{2,}/.test(line)) return;
+          var heading = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+          if (heading) { section = headingBucket(heading[2]); return; }
+          var boldHead = /^\s*\*\*(.+?)\*\*\s*[:：]?\s*$/.exec(line);
+          if (boldHead) { section = headingBucket(boldHead[1]); return; }
+          var text = stripMarkup(line);
+          if (!text) return;
+          if (/^(周[一二三四五六日天]|星期[一二三四五六日天]|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s*[:：]?$/i.test(text)) return;
+          if (/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\s*[:：]?$/.test(text)) return;
+          text = text.replace(/^(?:周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}[-/.月]\d{1,2}日?|\d{4}-\d{2}-\d{2})(?:\s+\d{1,2}:\d{2})?\s*[:：]\s*/, "");
+          if (!text) return;
+          total += 1;
+          buckets[classifyLine(text, section)].push(text);
+        });
+        var outputs = dedupeKeepOrder(buckets.outputs);
+        var pitfalls = dedupeKeepOrder(buckets.pitfalls);
+        var next = dedupeKeepOrder(buckets.next);
+        var notes = dedupeKeepOrder(buckets.notes);
+        var focus = next.slice(0, 3);
+        var derived = [];
+        for (var k = 0; k < pitfalls.length && focus.length < 3; k++) {
+          var item = "针对踩坑「" + pitfalls[k].slice(0, 40) + (pitfalls[k].length > 40 ? "…" : "") + "」写 1 条防复发硬规则并在同类场景执行";
+          focus.push(item);
+          derived.push(item);
+        }
+        return { outputs: outputs, pitfalls: pitfalls, next: next, notes: notes, top3: focus, derivedFocus: derived, totalLines: total, empty: total === 0 };
+      }
+
+      function listMd(items, emptyText) {
+        if (!items.length) return "- " + emptyText;
+        return items.map(function (t) { return "- " + mdSafe(t); }).join("\n");
+      }
+
+      function buildWeeklyReportMarkdown(organized, cards, opts) {
+        opts = opts || {};
+        organized = organized || organizeFragments("");
+        cards = Array.isArray(cards) ? cards : [];
+        var week = isWeekKey(opts.week) ? opts.week : isoWeekKey(opts.now || new Date());
+        var weekCards = cards.filter(function (c) { return c.week === week; });
+        var lib = buildRuleLibrary(cards);
+        var lines = [];
+        lines.push("# 周复盘 · " + week);
+        lines.push("");
+        lines.push("> 由 Weekly Review Mirror v" + VERSION + " 生成。「周周蠢」：让这周的我直面上周的我。");
+        lines.push("");
+        lines.push("## 一、真实产出");
+        lines.push(listMd(organized.outputs, "（本周未识别到明确产出，请手动补充）"));
+        lines.push("");
+        lines.push("## 二、踩坑与周周蠢");
+        lines.push(listMd(organized.pitfalls, "（本周未识别到踩坑记录）"));
+        if (weekCards.length) {
+          lines.push("");
+          lines.push("### 本周决策回顾卡");
+          weekCards.forEach(function (c, i) {
+            lines.push("");
+            lines.push("#### " + (i + 1) + ". " + mdSafe(c.title) + "（决策质量 " + c.score + "/5" + (c.verified ? "，已验证避坑" : "") + "）");
+            lines.push("- 当时面对的卡点：" + mdSafe(c.blocker));
+            lines.push("- 当时怎么拍板的：" + mdSafe(c.decision));
+            lines.push("- 回头看哪里蠢 / 漏算了什么：" + mdSafe(c.foolish));
+            if (c.better) lines.push("- 如果重来一遍的更优解：" + mdSafe(c.better));
+            lines.push("- 防复发硬规则：" + mdSafe(c.rule));
+          });
+        }
+        lines.push("");
+        lines.push("## 三、下周 Top 3 聚焦");
+        if (organized.top3.length) organized.top3.forEach(function (t, i) { lines.push((i + 1) + ". " + mdSafe(t)); });
+        else lines.push("1. （待补充）");
+        if (organized.notes.length) {
+          lines.push("");
+          lines.push("## 附：未归类碎片（请人工判断）");
+          lines.push(listMd(organized.notes, ""));
+        }
+        lines.push("");
+        lines.push("## 防复发硬规则库（累计 " + lib.length + " 条，已验证 " + lib.filter(function (r) { return r.verified; }).length + " 条）");
+        if (lib.length) {
+          lib.forEach(function (r) {
+            lines.push("- [" + (r.verified ? "x" : " ") + "] " + mdSafe(r.rule) + "（首次 " + r.firstWeek + (r.count > 1 ? "，出现 " + r.count + " 次" : "") + "）");
+          });
+        } else lines.push("- （规则库为空）");
+        lines.push("");
+        return lines.join("\n");
+      }
+
+      function cell(v) { return mdSafe(v).replace(/\|/g, "\\|"); }
+      function cardToMarkdown(c) {
+        var lines = [
+          "### 「周周蠢」决策回顾卡 · " + mdSafe(c.week),
+          "",
+          "- 决策：" + mdSafe(c.title),
+          "- 决策质量：" + c.score + "/5" + (c.verified ? "（已验证避坑）" : ""),
+          "",
+          "| 四格 | 内容 |",
+          "| --- | --- |",
+          "| ① 当时面对的卡点 | " + cell(c.blocker) + " |",
+          "| ② 当时怎么拍板的 | " + cell(c.decision) + " |",
+          "| ③ 回头看哪里蠢 / 漏算了什么 | " + cell(c.foolish) + " |",
+          "| ④ 防复发硬规则 | " + cell(c.rule) + " |"
+        ];
+        if (c.better) lines.push("", "- 如果重来一遍的更优解：" + mdSafe(c.better));
+        return lines.join("\n") + "\n";
+      }
+
+      function sanitizeCard(c) {
+        if (!c || typeof c !== "object" || Array.isArray(c)) return null;
+        var score = Number(c.score);
+        if (!isWeekKey(c.week)) return null;
+        if (!Number.isInteger(score) || score < 1 || score > 5) return null;
+        var out = {
+          id: clean(c.id),
+          week: c.week,
+          date: /^\d{4}-\d{2}-\d{2}$/.test(str(c.date)) ? c.date : "",
+          title: clean(c.title),
+          blocker: clean(c.blocker),
+          decision: clean(c.decision),
+          foolish: clean(c.foolish),
+          better: clean(c.better),
+          rule: clean(c.rule),
+          score: score,
+          verified: c.verified === true,
+          createdAt: str(c.createdAt)
+        };
+        if (!out.id || !out.blocker || !out.decision || !out.foolish || !out.rule) return null;
+        if (!out.title) out.title = out.blocker.slice(0, 24);
+        return out;
+      }
+
+      function parseState(rawText) {
+        var empty = { schema: SCHEMA, cards: [], fragments: "", reportWeek: "" };
+        if (rawText == null || rawText === "") return { state: empty, recovered: false, dropped: 0 };
+        var data;
+        try { data = JSON.parse(rawText); } catch (e) { return { state: empty, recovered: true, dropped: 0 }; }
+        if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.cards)) {
+          return { state: empty, recovered: true, dropped: 0 };
+        }
+        var cards = [];
+        var ids = {};
+        var dropped = 0;
+        data.cards.forEach(function (c) {
+          var s = sanitizeCard(c);
+          if (!s || ids[s.id]) { dropped += 1; return; }
+          ids[s.id] = true;
+          cards.push(s);
+        });
+        return {
+          state: {
+            schema: SCHEMA,
+            cards: cards,
+            fragments: typeof data.fragments === "string" ? data.fragments : "",
+            reportWeek: isWeekKey(data.reportWeek) ? data.reportWeek : ""
+          },
+          recovered: dropped > 0,
+          dropped: dropped
+        };
+      }
+
+      function serializeState(state) {
+        state = state || {};
+        return JSON.stringify({
+          schema: SCHEMA,
+          cards: Array.isArray(state.cards) ? state.cards : [],
+          fragments: typeof state.fragments === "string" ? state.fragments : "",
+          reportWeek: isWeekKey(state.reportWeek) ? state.reportWeek : ""
+        });
+      }
+
+      function loadState(storage) {
+        var raw = null;
+        try { raw = storage ? storage.getItem(STORAGE_KEY) : null; } catch (e) { return { state: parseState(null).state, recovered: true, dropped: 0 }; }
+        return parseState(raw);
+      }
+
+      function saveState(storage, state) {
+        try { if (!storage) return false; storage.setItem(STORAGE_KEY, serializeState(state)); return true; } catch (e) { return false; }
+      }
+
+      var SAMPLE_CARDS = [
+        { weekOffset: -3, title: "示例：先做完整方案再动手", blocker: "一个内部小工具需求只有三句话，不确定边界", decision: "先花两天写完整设计文档和全部边界情况，再开始写代码", foolish: "文档里一半边界在真实使用中根本没出现，真正的核心流程反而第三天才跑通", better: "先用半天做出能跑的最小流程给使用者点一遍，再按反馈补边界", rule: "当需求少于一页时，必须先在 1 天内交付可点击的最小版本再扩展设计", score: 2 },
+        { weekOffset: -2, title: "示例：批量替换配置", blocker: "多个环境的配置文件需要统一改一个字段", decision: "直接全局查找替换，肉眼扫了一遍就提交", foolish: "漏看了一个环境的缩进差异，替换没命中，上线后该环境报错", better: "替换后用脚本比对所有环境的目标字段，再提交", rule: "当批量修改配置时，必须用脚本逐个环境校验目标字段后再提交", score: 3 },
+        { weekOffset: -2, title: "示例：口头确认排期", blocker: "协作方口头说“这周能给数据”", decision: "没有书面确认，按口头时间安排了后续开发", foolish: "对方理解的是“这周开始”，数据晚了三天，后续全部顺延", better: "当天在协作文档里写清交付日期和格式，请对方回复确认", rule: "当依赖他人交付时，必须在当天留下书面的日期与格式确认", score: 2 },
+        { weekOffset: -1, title: "示例：跳过回归直接合并", blocker: "演示前只剩半天，修复了一个显示问题", decision: "觉得改动很小，跳过回归测试直接合并", foolish: "小改动影响了相邻页面的布局，演示时被发现", better: "跑一遍 5 分钟的核心页面冒烟清单再合并", rule: "当合并任何界面改动时，必须先跑完核心页面冒烟清单", score: 3 },
+        { weekOffset: 0, title: "示例：重复造一个导出脚本", blocker: "需要把表格导出成 Markdown", decision: "没搜已有工具，从头写了一个导出脚本", foolish: "仓库里已有类似脚本，花了一下午重复实现且格式不一致", better: "先花 10 分钟搜仓库和历史记录，再决定是否新写", rule: "当准备新写工具脚本时，必须先搜索现有脚本 10 分钟并记录结论", score: 4 },
+        { weekOffset: 0, title: "示例：再次口头确认排期", blocker: "另一个协作事项又只得到口头答复", decision: "沿用口头约定，没有补书面记录", foolish: "同一类场景第二次踩坑，说明上次的规则没有被执行", better: "把上次的书面确认规则贴到协作模板里", rule: "当依赖他人交付时，必须在当天留下书面的日期与格式确认。", score: 2 }
+      ];
+
+      var SAMPLE_FRAGMENTS = [
+        "## 周一",
+        "- 完成：导出脚本的最小版本，能把表格转成 Markdown",
+        "- 踩坑：没搜现有脚本，重复写了一下午",
+        "",
+        "## 周二",
+        "- 修复了移动端表格横向溢出",
+        "- 和协作方口头约了数据交付时间",
+        "",
+        "## 周三（Agent 会话摘要）",
+        "- Agent 跑通了 12 条单元测试",
+        "- 合并了一个界面小改动，没跑冒烟清单",
+        "",
+        "## 周四",
+        "- 写完 README 的使用说明",
+        "- 下周：给导出脚本补 3 个边界用例",
+        "",
+        "## 周五",
+        "- 计划把周复盘流程固定到每周五下午",
+        "- 待办：整理防复发规则库"
+      ].join("\n");
+
+      function shiftWeek(base, offsetWeeks) {
+        var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offsetWeeks * 7);
+        return isoWeekKey(d);
+      }
+
+      function sampleCards(now) {
+        now = now instanceof Date ? now : new Date();
+        return SAMPLE_CARDS.map(function (s, i) {
+          return { week: shiftWeek(now, s.weekOffset), title: s.title, blocker: s.blocker, decision: s.decision, foolish: s.foolish, better: s.better, rule: s.rule, score: s.score, verified: i === 1 || i === 3 };
+        });
+      }
+
+      var api = {
+        VERSION: VERSION, STORAGE_KEY: STORAGE_KEY, FIELDS: FIELDS, MIN_FIELD_LEN: MIN_FIELD_LEN, SAMPLE_FRAGMENTS: SAMPLE_FRAGMENTS,
+        escapeHtml: escapeHtml, mdSafe: mdSafe, isoWeekKey: isoWeekKey, isWeekKey: isWeekKey, compareWeeks: compareWeeks, localDateKey: localDateKey,
+        validateCard: validateCard, normalizeRule: normalizeRule, addCard: addCard, toggleVerified: toggleVerified, removeCard: removeCard,
+        buildRuleLibrary: buildRuleLibrary, computeWeeklyTrend: computeWeeklyTrend, diagnoseTrend: diagnoseTrend, buildTrendSvg: buildTrendSvg,
+        organizeFragments: organizeFragments, buildWeeklyReportMarkdown: buildWeeklyReportMarkdown, cardToMarkdown: cardToMarkdown,
+        parseState: parseState, serializeState: serializeState, loadState: loadState, saveState: saveState, sampleCards: sampleCards
+      };
+      root.WeeklyReviewMirror = api;
+      if (typeof module !== "undefined" && module.exports) module.exports = api;
+    })(typeof globalThis !== "undefined" ? globalThis : this);
+  </script>
+  <script id="wrm-app">
+    (function () {
+      "use strict";
+      var Core = globalThis.WeeklyReviewMirror;
+      var $ = function (id) { return document.getElementById(id); };
+      var esc = Core.escapeHtml;
+
+      var storage = null;
+      try { storage = window.localStorage; } catch (e) { storage = null; }
+      var loaded = Core.loadState(storage);
+      var state = loaded.state;
+
+      var sampleIdx = 0;
+      var organized = Core.organizeFragments(state.fragments);
+
+      function persist() { Core.saveState(storage, state); }
+
+      function showAlert(el, kind, html) {
+        el.className = "alert show " + kind;
+        el.innerHTML = html;
+      }
+      function hideAlert(el) { el.className = "alert"; el.innerHTML = ""; }
+
+      if (loaded.recovered) {
+        var b = $("storage-banner");
+        b.textContent = loaded.dropped ? "检测到本地记录中有 " + loaded.dropped + " 条损坏数据，已自动剔除，其余记录保留。" : "检测到本地记录损坏或无法读取，已安全重置为空记录。";
+        b.classList.add("show");
+      }
+
+      // ---------- week inputs ----------
+      function weekInputValue(weekKey) { return weekKey; }
+      $("f-week").value = weekInputValue(Core.isoWeekKey(new Date()));
+      $("report-week").value = state.reportWeek || Core.isoWeekKey(new Date());
+
+      function formInput() {
+        var checked = document.querySelector('input[name="score"]:checked');
+        return {
+          title: $("f-title").value,
+          week: $("f-week").value,
+          blocker: $("f-blocker").value,
+          decision: $("f-decision").value,
+          foolish: $("f-foolish").value,
+          better: $("f-better").value,
+          rule: $("f-rule").value,
+          score: checked ? Number(checked.value) : NaN
+        };
+      }
+
+      function fillForm(s) {
+        $("f-title").value = s.title || "";
+        $("f-week").value = s.week || Core.isoWeekKey(new Date());
+        $("f-blocker").value = s.blocker || "";
+        $("f-decision").value = s.decision || "";
+        $("f-foolish").value = s.foolish || "";
+        $("f-better").value = s.better || "";
+        $("f-rule").value = s.rule || "";
+        var r = document.querySelector('input[name="score"][value="' + s.score + '"]');
+        if (r) r.checked = true;
+      }
+
+      function resetForm() {
+        fillForm({ score: 3 });
+        document.querySelector('input[name="score"][value="3"]').checked = true;
+      }
+
+      // ---------- Module A rendering ----------
+      function renderCards() {
+        var list = $("card-list");
+        var cards = state.cards.slice().sort(function (a, b) {
+          return Core.compareWeeks(b.week, a.week) || String(b.createdAt).localeCompare(String(a.createdAt));
+        });
+        $("card-count").textContent = cards.length + " 张";
+        if (!cards.length) {
+          list.innerHTML = '<div class="empty">还没有回顾卡。填写左侧四格，或点「载入虚构示例」体验。</div>';
+          return;
+        }
+        list.innerHTML = cards.map(function (c) {
+          var id = esc(c.id);
+          return '<article class="card' + (c.verified ? " verified" : "") + '" data-id="' + id + '">' +
+            '<div class="card-top"><span class="card-title">' + esc(c.title) + '</span>' +
+            '<span><span class="pill">' + esc(c.week) + '</span> <span class="pill ochre">决策分 ' + c.score + '/5</span> ' +
+            (c.verified ? '<span class="pill green">✓ 已验证避坑</span>' : '<span class="pill">待验证</span>') + '</span></div>' +
+            '<div class="four">' +
+            '<div class="cell"><b>① 当时面对的卡点</b>' + esc(c.blocker) + '</div>' +
+            '<div class="cell"><b>② 当时怎么拍板的</b>' + esc(c.decision) + '</div>' +
+            '<div class="cell"><b>③ 回头看哪里蠢 / 漏算了什么</b>' + esc(c.foolish) + '</div>' +
+            '<div class="cell rule"><b>④ 防复发硬规则</b>' + esc(c.rule) + '</div>' +
+            '</div>' +
+            (c.better ? '<div class="better">↻ 如果重来一遍的更优解：' + esc(c.better) + '</div>' : '') +
+            '<div class="actions">' +
+            '<button type="button" class="small" data-act="verify" data-id="' + id + '">' + (c.verified ? "取消已验证" : "标记已验证避坑") + '</button>' +
+            '<button type="button" class="small" data-act="copy" data-id="' + id + '">复制 Markdown</button>' +
+            '<button type="button" class="small danger" data-act="delete" data-id="' + id + '">删除</button>' +
+            '</div></article>';
+        }).join("");
+      }
+
+      function findCard(id) {
+        for (var i = 0; i < state.cards.length; i++) if (state.cards[i].id === id) return state.cards[i];
+        return null;
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand("copy");
+          ta.remove();
+          return ok;
+        } catch (e) { return false; }
+      }
+      function downloadText(filename, text) {
+        var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      $("card-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var res = Core.addCard(state.cards, formInput());
+        var alertEl = $("card-alert");
+        if (!res.ok) {
+          showAlert(alertEl, "err", "还不能生成回顾卡：<ul>" + res.errors.map(function (e) { return "<li>" + esc(e.message) + "</li>"; }).join("") + "</ul>");
+          return;
+        }
+        state.cards = res.cards;
+        persist();
+        var msg = "已保存「周周蠢」回顾卡（" + esc(res.card.week) + "）。";
+        var kind = "ok";
+        if (res.duplicateRule) { msg += " 注意：这条防复发规则之前已经写过，规则库会自动去重——同类场景可能又犯了一次。"; kind = "warn"; }
+        if (res.warnings && res.warnings.length) { msg += " " + res.warnings.map(esc).join(" "); kind = "warn"; }
+        showAlert(alertEl, kind, msg);
+        resetForm();
+        renderAll();
+      });
+
+      $("btn-sample-card").addEventListener("click", function () {
+        var samples = Core.sampleCards(new Date());
+        var s = samples[sampleIdx % samples.length];
+        sampleIdx += 1;
+        fillForm(s);
+        showAlert($("card-alert"), "ok", "已载入虚构示例，可直接修改后保存。");
+      });
+      $("btn-reset-form").addEventListener("click", function () { resetForm(); hideAlert($("card-alert")); });
+
+      $("btn-sample-all").addEventListener("click", function () {
+        var added = 0;
+        Core.sampleCards(new Date()).forEach(function (s) {
+          var exists = state.cards.some(function (c) { return c.title === s.title && c.week === s.week; });
+          if (exists) return;
+          var res = Core.addCard(state.cards, s, { verified: s.verified });
+          if (res.ok) { state.cards = res.cards; added += 1; }
+        });
+        persist();
+        showAlert($("card-alert"), "ok", added ? "已载入 " + added + " 张虚构示例卡（跨 4 周）。" : "虚构示例卡已全部存在，未重复添加。");
+        renderAll();
+      });
+
+      $("btn-clear-cards").addEventListener("click", function () {
+        if (!state.cards.length) return;
+        state.cards = [];
+        persist();
+        showAlert($("card-alert"), "ok", "已清空全部回顾卡。");
+        renderAll();
+      });
+
+      $("card-list").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-act]");
+        if (!btn) return;
+        var id = btn.getAttribute("data-id");
+        var act = btn.getAttribute("data-act");
+        if (act === "verify") {
+          state.cards = Core.toggleVerified(state.cards, id).cards;
+          persist();
+          renderAll();
+        } else if (act === "delete") {
+          state.cards = Core.removeCard(state.cards, id);
+          persist();
+          renderAll();
+        } else if (act === "copy") {
+          var c = findCard(id);
+          if (!c) return;
+          copyText(Core.cardToMarkdown(c)).then(function (ok) {
+            showAlert($("card-alert"), ok ? "ok" : "warn", ok ? "已复制该回顾卡的 Markdown。" : "复制失败，请手动选择文本复制。");
+          });
+        }
+      });
+
+      // ---------- Module B ----------
+      function renderList(el, items, emptyText) {
+        el.innerHTML = items.length ? items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") : '<li class="hint">' + esc(emptyText) + "</li>";
+      }
+
+      function currentReport() {
+        var week = $("report-week").value;
+        return Core.buildWeeklyReportMarkdown(organized, state.cards, { week: week });
+      }
+
+      function renderFragments() {
+        renderList($("col-outputs"), organized.outputs, "暂无");
+        renderList($("col-pitfalls"), organized.pitfalls, "暂无");
+        $("cnt-outputs").textContent = String(organized.outputs.length);
+        $("cnt-pitfalls").textContent = String(organized.pitfalls.length);
+        var nextEl = $("col-next");
+        if (!organized.top3.length) nextEl.innerHTML = '<li class="hint">暂无</li>';
+        else nextEl.innerHTML = organized.top3.map(function (t) {
+          var derived = organized.derivedFocus.indexOf(t) >= 0;
+          return '<li' + (derived ? ' class="derived"' : "") + ">" + esc(t) + (derived ? "（由踩坑推导）" : "") + "</li>";
+        }).join("");
+        $("notes-hint").textContent = organized.notes.length ? "另有 " + organized.notes.length + " 条未归类碎片，会放进报告附录供人工判断。" : "";
+        $("report-preview").textContent = currentReport();
+      }
+
+      function organize() {
+        state.fragments = $("fragments").value;
+        organized = Core.organizeFragments(state.fragments);
+        persist();
+        renderFragments();
+      }
+
+      $("fragments").value = state.fragments;
+      $("btn-organize").addEventListener("click", organize);
+      $("fragments").addEventListener("input", function () {
+        state.fragments = $("fragments").value;
+        persist();
+      });
+      $("btn-sample-fragments").addEventListener("click", function () {
+        $("fragments").value = Core.SAMPLE_FRAGMENTS;
+        organize();
+      });
+      $("btn-clear-fragments").addEventListener("click", function () {
+        $("fragments").value = "";
+        organize();
+      });
+      $("report-week").addEventListener("change", function () {
+        state.reportWeek = $("report-week").value;
+        persist();
+        renderFragments();
+      });
+      $("btn-copy-report").addEventListener("click", function () {
+        organize();
+        copyText(currentReport()).then(function (ok) {
+          showAlert($("report-alert"), ok ? "ok" : "warn", ok ? "已复制 Markdown 周复盘报告。" : "复制失败，请从下方预览手动复制。");
+        });
+      });
+      $("btn-download-report").addEventListener("click", function () {
+        organize();
+        var week = Core.isWeekKey($("report-week").value) ? $("report-week").value : Core.isoWeekKey(new Date());
+        downloadText("weekly-review-" + week + ".md", currentReport());
+        showAlert($("report-alert"), "ok", "已下载 weekly-review-" + esc(week) + ".md。");
+      });
+
+      // ---------- Module C ----------
+      function renderTrend() {
+        var trend = Core.computeWeeklyTrend(state.cards);
+        var lib = Core.buildRuleLibrary(state.cards);
+        $("stat-cards").textContent = String(trend.totalCards);
+        $("stat-weeks").textContent = String(trend.points.length);
+        $("stat-avg").textContent = trend.totalCards ? trend.overallAvg.toFixed(2) : "–";
+        $("stat-rules").textContent = lib.length + "（" + lib.filter(function (r) { return r.verified; }).length + "）";
+        $("trend-chart").innerHTML = Core.buildTrendSvg(trend);
+        $("trend-chart").setAttribute("data-points", String(trend.points.length));
+        var diag = $("trend-diag");
+        diag.className = "alert show " + (trend.trend === "down" ? "warn" : "ok");
+        diag.textContent = Core.diagnoseTrend(trend);
+        var tb = document.querySelector("#trend-table tbody");
+        tb.innerHTML = trend.points.length ? trend.points.map(function (p) {
+          return "<tr><td>" + esc(p.week) + "</td><td>" + p.count + "</td><td>" + p.avgScore.toFixed(2) + "</td><td>" + p.newRules + "</td><td>" + p.cumulativeRules + "</td><td>" + p.verifiedCount + "</td></tr>";
+        }).join("") : '<tr><td colspan="6" class="hint">暂无数据</td></tr>';
+        var ul = $("rule-library");
+        ul.innerHTML = lib.length ? lib.map(function (r) {
+          return "<li>" + (r.verified ? '<span class="pill green">✓ 已验证</span>' : '<span class="pill">待验证</span>') +
+            "<span>" + esc(r.rule) + "</span>" +
+            '<span class="pill">' + esc(r.firstWeek) + "</span>" +
+            (r.count > 1 ? '<span class="pill ochre">重复出现 ' + r.count + " 次</span>" : "") + "</li>";
+        }).join("") : '<li class="hint">规则库为空。</li>';
+      }
+
+      function renderAll() {
+        renderCards();
+        renderFragments();
+        renderTrend();
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
