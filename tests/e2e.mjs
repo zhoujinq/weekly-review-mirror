@@ -36,8 +36,8 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const baseUrl = "http://127.0.0.1:" + server.address().port + "/";
 
 const VIEWPORTS = [
-  { name: "desktop", viewport: { width: 1280, height: 900 } },
-  { name: "mobile", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+  { name: "desktop-1440", viewport: { width: 1440, height: 900 } },
+  { name: "mobile-390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
 ];
 
 const results = [];
@@ -147,6 +147,51 @@ async function runViewport(browser, vp) {
     fs.mkdirSync(shotDir, { recursive: true });
     await page.screenshot({ path: path.join(shotDir, "wrm-" + vp.name + ".png"), fullPage: true });
   }
+
+  // JSON backup export / import
+  const jsonDownloadPromise = page.waitForEvent("download");
+  await page.click("#btn-export-json");
+  const jsonDownload = await jsonDownloadPromise;
+  assert.equal(jsonDownload.suggestedFilename(), "weekly-review-mirror-backup.json");
+  const backupText = fs.readFileSync(await jsonDownload.path(), "utf8");
+  const backup = JSON.parse(backupText);
+  assert.ok(Array.isArray(backup.cards) && backup.cards.length >= 6);
+
+  await page.click("#btn-clear-cards");
+  assert.equal(await txt("#card-count"), count + " 张", "first clear click only arms confirmation");
+  assert.match(await txt("#btn-clear-cards"), /再点一次确认清空/);
+  await page.click("#btn-clear-cards");
+  assert.equal(await txt("#card-count"), "0 张");
+
+  const backupPath = path.join(shotDir || "/tmp", "wrm-backup-" + vp.name + ".json");
+  fs.mkdirSync(path.dirname(backupPath), { recursive: true });
+  fs.writeFileSync(backupPath, "\uFEFF" + backupText);
+  await page.setInputFiles("#import-json", backupPath);
+  await page.waitForFunction((n) => document.getElementById("card-count").textContent.trim() === n + " 张", backup.cards.length);
+  assert.match(await txt("#backup-alert"), /已导入/);
+
+  const badPath = path.join(shotDir || "/tmp", "wrm-bad-" + vp.name + ".json");
+  fs.writeFileSync(badPath, "{not json");
+  const beforeBad = await txt("#card-count");
+  await page.setInputFiles("#import-json", badPath);
+  await page.waitForFunction(() => /导入失败/.test(document.getElementById("backup-alert").textContent));
+  assert.equal(await txt("#card-count"), beforeBad, "corrupt import keeps existing cards");
+
+  // keyboard: score radios show focus on the visible label
+  await page.locator("#f-rule").focus();
+  await page.keyboard.press("Tab");
+  const radioFocus = await page.evaluate(() => {
+    const a = document.activeElement;
+    const span = a && a.nextElementSibling;
+    const cs = span ? getComputedStyle(span) : null;
+    return { name: a && a.name, outline: cs ? cs.outlineStyle : "" };
+  });
+  assert.equal(radioFocus.name, "score");
+  assert.notEqual(radioFocus.outline, "none");
+
+  const svgText = await page.locator("#trend-chart svg").evaluate((el) => el.outerHTML);
+  assert.doesNotMatch(svgText, /NaN|Infinity/);
+  assert.ok((await overflow()) <= 0, vp.name + " overflow after backup flow");
 
   // corrupted storage fallback
   await page.evaluate(() => localStorage.setItem("weekly-review-mirror:v1", "{broken json"));
