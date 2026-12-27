@@ -152,3 +152,75 @@ test("public copy avoids banned wording", () => {
     for (const word of banned) assert.equal(text.includes(word), false, word + " in " + f);
   }
 });
+
+test("prototype keys (constructor/toString/__proto__) do not crash rule library or corrupt dedupe/import", () => {
+  const cards = build([
+    { ...GOOD, rule: "toString()" },
+    { ...GOOD, rule: "constructor" }
+  ]);
+  const lib = Core.buildRuleLibrary(cards);
+  assert.equal(lib.length, 2);
+  assert.equal(lib[0].count, 1);
+  assert.equal(lib[1].count, 1);
+  const trend = Core.computeWeeklyTrend(cards);
+  assert.equal(trend.totalRules, 2);
+  const frag = Core.organizeFragments("- 完成 toString\n- 完成 constructor\n- 完成 valueOf");
+  assert.equal(frag.outputs.length, 3);
+  const raw = JSON.stringify({
+    schema: 1,
+    cards: [
+      { ...cards[0], id: "toString" },
+      { ...cards[1], id: "__proto__" },
+      { ...cards[1], id: "__proto__", title: "重复 proto 应被去重" }
+    ]
+  });
+  const parsed = Core.parseState(raw);
+  assert.equal(parsed.state.cards.length, 2);
+  assert.equal(parsed.dropped, 1);
+  const merged = Core.mergeImportedState(
+    { cards: [{ ...cards[0], id: "constructor" }], fragments: "", reportWeek: "" },
+    { cards: [{ ...cards[1], id: "toString" }, { ...cards[0], id: "constructor" }] }
+  );
+  assert.equal(merged.added, 1);
+  assert.equal(merged.skipped, 1);
+  assert.equal(merged.state.cards.length, 2);
+});
+
+test("mdSafe blocks nested-bracket links, reference links, and obfuscated schemes; table cells strip newlines", () => {
+  const nested = Core.mdSafe("[outer [inner]](javascript:alert(1))");
+  assert.doesNotMatch(nested, /javascript:/i);
+  assert.match(nested, /blocked:/);
+
+  const imgLink = Core.mdSafe("[![alt](a.png)](data:text/html,hi)");
+  assert.doesNotMatch(imgLink, /\]\(data:/i);
+  assert.match(imgLink, /blocked:/);
+
+  const ref = Core.mdSafe("[1]: javascript:alert(1)\n[2]: vbscript:msgbox(1)");
+  assert.doesNotMatch(ref, /javascript:|vbscript:/i);
+  assert.match(ref, /blocked:/);
+
+  const obf = Core.mdSafe("[x](java\tscript:alert(1)) [y](javascript&#58;alert(1))");
+  assert.doesNotMatch(obf, /java\tscript:|&#58;/i);
+  assert.match(obf, /blocked:/);
+
+  const md = Core.cardToMarkdown({ ...GOOD, blocker: "第一行\n第二行" });
+  const row = md.split("\n").find((l) => l.startsWith("| ① 当时面对的卡点 |"));
+  assert.ok(row && row.includes("第一行 第二行") && row.endsWith(" |"));
+});
+
+test("addCard defaults week from opts.now and handles invalid Date safely", () => {
+  const past = new Date(2024, 0, 10, 12, 0, 0);
+  const res = Core.addCard([], { ...GOOD, week: "" }, { now: past });
+  assert.equal(res.ok, true);
+  assert.equal(res.card.date, "2024-01-10");
+  assert.equal(res.card.week, "2024-W02");
+
+  assert.equal(Core.localDateKey(new Date("invalid")), "");
+  const badNow = Core.addCard([], GOOD, { now: new Date("invalid") });
+  assert.equal(badNow.ok, true);
+  assert.match(badNow.card.date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(!Number.isNaN(Date.parse(badNow.card.createdAt)));
+
+  const rep = Core.buildWeeklyReportMarkdown(null, [], { now: new Date("invalid") });
+  assert.match(rep, /^# 周复盘 · \d{4}-W\d{2}/);
+});

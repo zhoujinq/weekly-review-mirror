@@ -305,16 +305,27 @@
           .replace(/'/g, "&#39;");
       }
 
+      var UNSAFE_SCHEME = "(?:j[\\s\\x00-\\x1f]*a[\\s\\x00-\\x1f]*v[\\s\\x00-\\x1f]*a[\\s\\x00-\\x1f]*s[\\s\\x00-\\x1f]*c[\\s\\x00-\\x1f]*r[\\s\\x00-\\x1f]*i[\\s\\x00-\\x1f]*p[\\s\\x00-\\x1f]*t|d[\\s\\x00-\\x1f]*a[\\s\\x00-\\x1f]*t[\\s\\x00-\\x1f]*a|v[\\s\\x00-\\x1f]*b[\\s\\x00-\\x1f]*s[\\s\\x00-\\x1f]*c[\\s\\x00-\\x1f]*r[\\s\\x00-\\x1f]*i[\\s\\x00-\\x1f]*p[\\s\\x00-\\x1f]*t)[\\s\\x00-\\x1f]*(?::|&#0*58;|&#x0*3a;)";
+      var INLINE_UNSAFE_LINK_RE = new RegExp("\\]\\([\\s\\x00-\\x1f]*" + UNSAFE_SCHEME, "gi");
+      var REF_UNSAFE_LINK_RE = new RegExp("^(\\s*\\[[^\\]\\n]+\\]\\s*:\\s*)" + UNSAFE_SCHEME, "gim");
+
       function mdSafe(value) {
         return str(value)
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
-          .replace(/\[([^\]\n]*)\]\(\s*(javascript|data|vbscript)\s*:/gi, "[$1](blocked:");
+          .replace(INLINE_UNSAFE_LINK_RE, "](blocked:")
+          .replace(REF_UNSAFE_LINK_RE, "$1blocked:");
       }
 
       function pad2(n) { return (n < 10 ? "0" : "") + n; }
+      function validDate(d) {
+        if (d == null) return new Date();
+        var dt = d instanceof Date ? d : new Date(d);
+        return isNaN(dt.getTime()) ? new Date() : dt;
+      }
       function localDateKey(d) {
         d = d instanceof Date ? d : new Date(d);
+        if (isNaN(d.getTime())) return "";
         return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
       }
       function isoWeekKey(date) {
@@ -343,8 +354,9 @@
 
       var VAGUE = /^(懂了|略|ok|okay|无|没有|不知道|同上|待定|下次注意|以后注意|小心点|多检查|注意|n\/a|na|\/|-|—)$/i;
 
-      function validateCard(input) {
+      function validateCard(input, opts) {
         input = input || {};
+        opts = opts || {};
         var errors = [];
         var value = {};
         FIELDS.forEach(function (f) {
@@ -364,7 +376,7 @@
         value.score = score;
 
         var week = clean(input.week);
-        if (!week) week = isoWeekKey(new Date());
+        if (!week) week = isoWeekKey(validDate(opts.now));
         if (!isWeekKey(week)) errors.push({ field: "week", code: "BAD_WEEK", message: "周次格式应为 YYYY-Www，例如 2026-W52" });
         value.week = week;
 
@@ -392,9 +404,9 @@
       function addCard(cards, input, opts) {
         opts = opts || {};
         cards = Array.isArray(cards) ? cards : [];
-        var v = validateCard(input);
+        var now = validDate(opts.now);
+        var v = validateCard(input, { now: now });
         if (!v.ok) return { ok: false, errors: v.errors, warnings: v.warnings, cards: cards };
-        var now = opts.now instanceof Date ? opts.now : new Date();
         var card = {
           id: opts.id || makeId(now, opts.rand),
           week: v.value.week,
@@ -434,7 +446,7 @@
       }
 
       function buildRuleLibrary(cards) {
-        var map = {};
+        var map = Object.create(null);
         var order = [];
         (cards || []).slice().sort(function (a, b) {
           return compareWeeks(a.week, b.week) || str(a.createdAt).localeCompare(str(b.createdAt));
@@ -455,14 +467,14 @@
       function round2(n) { return Math.round(n * 100) / 100; }
 
       function computeWeeklyTrend(cards) {
-        var byWeek = {};
+        var byWeek = Object.create(null);
         (cards || []).forEach(function (c) {
           if (!c || !isWeekKey(c.week)) return;
           if (!byWeek[c.week]) byWeek[c.week] = [];
           byWeek[c.week].push(c);
         });
         var weeks = Object.keys(byWeek).sort(compareWeeks);
-        var seen = {};
+        var seen = Object.create(null);
         var cumulative = 0;
         var points = weeks.map(function (w) {
           var list = byWeek[w];
@@ -596,7 +608,7 @@
       }
 
       function dedupeKeepOrder(list) {
-        var seen = {};
+        var seen = Object.create(null);
         var out = [];
         list.forEach(function (t) {
           var k = normalizeRule(t);
@@ -658,7 +670,7 @@
         opts = opts || {};
         organized = organized || organizeFragments("");
         cards = Array.isArray(cards) ? cards : [];
-        var week = isWeekKey(opts.week) ? opts.week : isoWeekKey(opts.now || new Date());
+        var week = isWeekKey(opts.week) ? opts.week : isoWeekKey(validDate(opts.now));
         var weekCards = cards.filter(function (c) { return c.week === week; });
         var lib = buildRuleLibrary(cards);
         var lines = [];
@@ -704,7 +716,7 @@
         return lines.join("\n");
       }
 
-      function cell(v) { return mdSafe(v).replace(/\|/g, "\\|"); }
+      function cell(v) { return mdSafe(v).replace(/\r?\n/g, " ").replace(/\|/g, "\\|"); }
       function cardToMarkdown(c) {
         var lines = [
           "### 「周周蠢」决策回顾卡 · " + mdSafe(c.week),
@@ -758,7 +770,7 @@
           return { state: empty, recovered: true, dropped: 0 };
         }
         var cards = [];
-        var ids = {};
+        var ids = Object.create(null);
         var dropped = 0;
         data.cards.forEach(function (c) {
           var s = sanitizeCard(c);
@@ -804,7 +816,7 @@
         current = current || { cards: [], fragments: "", reportWeek: "" };
         incoming = incoming || { cards: [], fragments: "", reportWeek: "" };
         var cards = Array.isArray(current.cards) ? current.cards.slice() : [];
-        var ids = {};
+        var ids = Object.create(null);
         cards.forEach(function (c) { if (c && c.id) ids[c.id] = true; });
         var added = 0;
         var skipped = 0;
@@ -968,7 +980,14 @@
       }
 
       // ---------- Module A rendering ----------
+      var clearArmed = false;
+      function disarmClear() {
+        clearArmed = false;
+        $("btn-clear-cards").textContent = "清空全部";
+      }
+
       function renderCards() {
+        disarmClear();
         var list = $("card-list");
         var cards = state.cards.slice().sort(function (a, b) {
           return Core.compareWeeks(b.week, a.week) || String(b.createdAt).localeCompare(String(a.createdAt));
@@ -1077,11 +1096,6 @@
         renderAll();
       });
 
-      var clearArmed = false;
-      function disarmClear() {
-        clearArmed = false;
-        $("btn-clear-cards").textContent = "清空全部";
-      }
       $("btn-clear-cards").addEventListener("click", function () {
         if (!state.cards.length) { disarmClear(); return; }
         if (!clearArmed) {

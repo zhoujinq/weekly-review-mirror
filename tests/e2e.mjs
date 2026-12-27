@@ -160,6 +160,13 @@ async function runViewport(browser, vp) {
   await page.click("#btn-clear-cards");
   assert.equal(await txt("#card-count"), count + " 张", "first clear click only arms confirmation");
   assert.match(await txt("#btn-clear-cards"), /再点一次确认清空/);
+  // mutating cards must disarm two-step clear so the next click cannot wipe immediately
+  await page.click('#card-list button[data-act="delete"]');
+  assert.equal(await txt("#card-count"), (count - 1) + " 张");
+  assert.equal(await txt("#btn-clear-cards"), "清空全部", "clear button disarms after card mutation");
+  await page.click("#btn-clear-cards");
+  assert.equal(await txt("#card-count"), (count - 1) + " 张", "first click after disarm only re-arms");
+  assert.match(await txt("#btn-clear-cards"), /再点一次确认清空/);
   await page.click("#btn-clear-cards");
   assert.equal(await txt("#card-count"), "0 张");
 
