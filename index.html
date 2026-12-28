@@ -584,14 +584,16 @@
         { bucket: "pitfalls", re: /(踩坑|周周蠢|卡点|问题|教训|失败|坑|issue|problem|blocker|retro)/i },
         { bucket: "outputs", re: /(产出|成果|完成|交付|done|shipped|accomplish|deliver)/i }
       ];
-      var NEXT_RE = /(下周|下一步|接下来要|明天要|计划|待办|打算|todo|next week|follow[- ]?up|后续要)/i;
+      var NEXT_RE = /(下周|下一步|接下来要|明天要|(?<![按原照])计划|待办|打算|todo|next week|follow[- ]?up|后续要)/i;
       var PIT_RE = /(踩坑|坑|蠢|返工|漏|忘了|忘记|卡住|卡在|卡了|阻塞|失败|报错|出错|错误|bug|延期|拖到|拖延|翻车|误判|后悔|没验证|没测|没跑|没确认|没搜|没留下|没有书面|重复|又犯|绕了|白做|推翻|口头|error|fail|blocked|stuck|broke)/i;
       var OUT_RE = /(完成|产出|交付|上线|发布|做完|写完|提交|合并|修复|跑通|通过|落地|搞定|shipped|done|merged|fixed|released|delivered)/i;
 
       function stripMarkup(line) {
         return str(line)
           .replace(/^\s*>+\s?/, "")
-          .replace(/^\s*(?:[-*+•·]|\d+[.)、]|[（(]\d+[）)])\s+/, "")
+          .replace(/^\s*(?:[-*+•·]|\d+[.)、])\s+/, "")
+          // 中文习惯的紧贴编号：1、 2.（后面不是数字，避免误伤 2.5 / 1.2.0）（3）
+          .replace(/^\s*(?:\d+(?:、|[.．](?!\d)|[)）])|[（(]\d+[）)])\s*/, "")
           .replace(/^\s*\[[ xX✓]?\]\s*/, "")
           .replace(/\*\*(.+?)\*\*/g, "$1")
           .replace(/__(.+?)__/g, "$1")
