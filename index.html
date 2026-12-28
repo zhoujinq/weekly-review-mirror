@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
-  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.0</title>
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.1</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -77,6 +77,9 @@
     button.small { padding: 4px 9px; font-size: 12.5px; }
     button.danger { color: var(--red); }
     button:disabled { opacity: .5; cursor: not-allowed; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+    .backup { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 10px; }
+    .backup input[type="file"] { max-width: 100%; font: inherit; font-size: 13px; }
     .alert { display: none; border-radius: 10px; padding: 9px 12px; margin-top: 12px; font-size: 13.5px; }
     .alert.show { display: block; }
     .alert.ok { background: var(--green-bg); color: var(--green-dark); border: 1px solid var(--green-border); }
@@ -138,7 +141,7 @@
         <h1>周周蠢 · 决策复盘镜子</h1>
         <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
       </div>
-      <span class="ver">v0.1.0</span>
+      <span class="ver">v0.1.1</span>
     </header>
 
     <nav class="tabs" aria-label="模块导航">
@@ -199,6 +202,16 @@
             </div>
           </div>
           <div id="card-list" class="cards" aria-live="polite"></div>
+          <div class="backup">
+            <h3 style="margin:0 0 6px">JSON 备份</h3>
+            <p class="hint">导出当前全部回顾卡、碎片和报告周次。导入时按卡片编号合并，不会覆盖已有卡片；文件损坏时保留现有记录。</p>
+            <div class="actions">
+              <button type="button" class="small" id="btn-export-json">导出 JSON 备份</button>
+              <label class="hint" for="import-json" style="margin:0; font-weight:600">导入 JSON 备份</label>
+              <input type="file" id="import-json" accept="application/json,.json">
+            </div>
+            <div id="backup-alert" class="alert" role="status"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -262,14 +275,14 @@
       <ul class="rules" id="rule-library"></ul>
     </section>
 
-    <footer>Weekly Review Mirror v0.1.0 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+    <footer>Weekly Review Mirror v0.1.1 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
   </div>
 
   <script id="core-logic">
     (function (root) {
       "use strict";
 
-      var VERSION = "0.1.0";
+      var VERSION = "0.1.1";
       var STORAGE_KEY = "weekly-review-mirror:v1";
       var SCHEMA = 1;
       var MIN_FIELD_LEN = 4;
@@ -292,13 +305,27 @@
           .replace(/'/g, "&#39;");
       }
 
+      var UNSAFE_SCHEME = "(?:j[\\s\\x00-\\x1f]*a[\\s\\x00-\\x1f]*v[\\s\\x00-\\x1f]*a[\\s\\x00-\\x1f]*s[\\s\\x00-\\x1f]*c[\\s\\x00-\\x1f]*r[\\s\\x00-\\x1f]*i[\\s\\x00-\\x1f]*p[\\s\\x00-\\x1f]*t|d[\\s\\x00-\\x1f]*a[\\s\\x00-\\x1f]*t[\\s\\x00-\\x1f]*a|v[\\s\\x00-\\x1f]*b[\\s\\x00-\\x1f]*s[\\s\\x00-\\x1f]*c[\\s\\x00-\\x1f]*r[\\s\\x00-\\x1f]*i[\\s\\x00-\\x1f]*p[\\s\\x00-\\x1f]*t)[\\s\\x00-\\x1f]*(?::|&#0*58;|&#x0*3a;)";
+      var INLINE_UNSAFE_LINK_RE = new RegExp("\\]\\([\\s\\x00-\\x1f]*" + UNSAFE_SCHEME, "gi");
+      var REF_UNSAFE_LINK_RE = new RegExp("^(\\s*\\[[^\\]\\n]+\\]\\s*:\\s*)" + UNSAFE_SCHEME, "gim");
+
       function mdSafe(value) {
-        return str(value).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return str(value)
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(INLINE_UNSAFE_LINK_RE, "](blocked:")
+          .replace(REF_UNSAFE_LINK_RE, "$1blocked:");
       }
 
       function pad2(n) { return (n < 10 ? "0" : "") + n; }
+      function validDate(d) {
+        if (d == null) return new Date();
+        var dt = d instanceof Date ? d : new Date(d);
+        return isNaN(dt.getTime()) ? new Date() : dt;
+      }
       function localDateKey(d) {
         d = d instanceof Date ? d : new Date(d);
+        if (isNaN(d.getTime())) return "";
         return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
       }
       function isoWeekKey(date) {
@@ -311,18 +338,25 @@
         var week = Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
         return t.getUTCFullYear() + "-W" + pad2(week);
       }
+      function isoWeeksInYear(year) {
+        // 12 月 28 日一定落在该 ISO 年的最后一周
+        return Number(isoWeekKey(new Date(year, 11, 28)).slice(6)) || 52;
+      }
       function isWeekKey(w) {
         if (!/^\d{4}-W\d{2}$/.test(str(w))) return false;
+        var year = Number(w.slice(0, 4));
         var n = Number(w.slice(6));
-        return n >= 1 && n <= 53;
+        if (year < 1 || n < 1 || n > 53) return false;
+        return n <= isoWeeksInYear(year);
       }
       function weekIndex(w) { return Number(w.slice(0, 4)) * 53 + Number(w.slice(6)); }
       function compareWeeks(a, b) { return weekIndex(a) - weekIndex(b); }
 
       var VAGUE = /^(懂了|略|ok|okay|无|没有|不知道|同上|待定|下次注意|以后注意|小心点|多检查|注意|n\/a|na|\/|-|—)$/i;
 
-      function validateCard(input) {
+      function validateCard(input, opts) {
         input = input || {};
+        opts = opts || {};
         var errors = [];
         var value = {};
         FIELDS.forEach(function (f) {
@@ -342,7 +376,7 @@
         value.score = score;
 
         var week = clean(input.week);
-        if (!week) week = isoWeekKey(new Date());
+        if (!week) week = isoWeekKey(validDate(opts.now));
         if (!isWeekKey(week)) errors.push({ field: "week", code: "BAD_WEEK", message: "周次格式应为 YYYY-Www，例如 2026-W52" });
         value.week = week;
 
@@ -370,9 +404,9 @@
       function addCard(cards, input, opts) {
         opts = opts || {};
         cards = Array.isArray(cards) ? cards : [];
-        var v = validateCard(input);
+        var now = validDate(opts.now);
+        var v = validateCard(input, { now: now });
         if (!v.ok) return { ok: false, errors: v.errors, warnings: v.warnings, cards: cards };
-        var now = opts.now instanceof Date ? opts.now : new Date();
         var card = {
           id: opts.id || makeId(now, opts.rand),
           week: v.value.week,
@@ -412,7 +446,7 @@
       }
 
       function buildRuleLibrary(cards) {
-        var map = {};
+        var map = Object.create(null);
         var order = [];
         (cards || []).slice().sort(function (a, b) {
           return compareWeeks(a.week, b.week) || str(a.createdAt).localeCompare(str(b.createdAt));
@@ -433,20 +467,21 @@
       function round2(n) { return Math.round(n * 100) / 100; }
 
       function computeWeeklyTrend(cards) {
-        var byWeek = {};
+        var byWeek = Object.create(null);
         (cards || []).forEach(function (c) {
           if (!c || !isWeekKey(c.week)) return;
           if (!byWeek[c.week]) byWeek[c.week] = [];
           byWeek[c.week].push(c);
         });
         var weeks = Object.keys(byWeek).sort(compareWeeks);
-        var seen = {};
+        var seen = Object.create(null);
         var cumulative = 0;
         var points = weeks.map(function (w) {
           var list = byWeek[w];
           var sum = 0, verified = 0, newRules = 0;
           list.forEach(function (c) {
-            sum += Number(c.score) || 0;
+            var sc = Number(c.score);
+            sum += Number.isFinite(sc) ? Math.min(5, Math.max(1, sc)) : 0;
             if (c.verified) verified += 1;
             var key = normalizeRule(c.rule);
             if (key && !seen[key]) { seen[key] = true; newRules += 1; }
@@ -461,7 +496,10 @@
           trend = delta > 0.05 ? "up" : delta < -0.05 ? "down" : "flat";
         }
         var valid = (cards || []).filter(function (c) { return c && isWeekKey(c.week); });
-        var overallAvg = valid.length ? round2(valid.reduce(function (s, c) { return s + (Number(c.score) || 0); }, 0) / valid.length) : 0;
+        var overallAvg = valid.length ? round2(valid.reduce(function (s, c) {
+          var sc = Number(c.score);
+          return s + (Number.isFinite(sc) ? Math.min(5, Math.max(1, sc)) : 0);
+        }, 0) / valid.length) : 0;
         return { points: points, trend: trend, delta: delta, overallAvg: overallAvg, totalRules: cumulative, totalCards: valid.length };
       }
 
@@ -477,9 +515,25 @@
 
       function buildTrendSvg(trend, opts) {
         opts = opts || {};
-        var W = opts.width || 720, H = opts.height || 300;
+        var W = Number(opts.width), H = Number(opts.height);
+        if (!Number.isFinite(W) || W < 240) W = 720;
+        if (!Number.isFinite(H) || H < 160) H = 300;
+        W = Math.min(4000, Math.round(W));
+        H = Math.min(4000, Math.round(H));
         var padL = 44, padR = 48, padT = 24, padB = 56;
-        var pts = (trend && trend.points) || [];
+        var rawPts = (trend && Array.isArray(trend.points)) ? trend.points : [];
+        var pts = [];
+        rawPts.forEach(function (p) {
+          if (!p || typeof p !== "object") return;
+          var avg = Number(p.avgScore);
+          var cum = Number(p.cumulativeRules);
+          pts.push({
+            week: str(p.week),
+            count: Number.isFinite(Number(p.count)) ? Number(p.count) : 0,
+            avgScore: Number.isFinite(avg) ? Math.min(5, Math.max(1, avg)) : 1,
+            cumulativeRules: Number.isFinite(cum) && cum > 0 ? cum : 0
+          });
+        });
         var innerW = W - padL - padR, innerH = H - padT - padB;
         var out = [];
         out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="历周决策进化趋势图" class="trend-svg">');
@@ -489,7 +543,9 @@
           out.push("</svg>");
           return out.join("");
         }
-        var maxRules = Math.max(1, pts[pts.length - 1].cumulativeRules);
+        var maxRules = 1;
+        pts.forEach(function (p) { if (p.cumulativeRules > maxRules) maxRules = p.cumulativeRules; });
+        if (!Number.isFinite(maxRules) || maxRules < 1) maxRules = 1;
         var n = pts.length;
         function x(i) { return n === 1 ? padL + innerW / 2 : padL + (innerW * i) / (n - 1); }
         function yScore(s) { return padT + innerH * (1 - (s - 1) / 4); }
@@ -552,7 +608,7 @@
       }
 
       function dedupeKeepOrder(list) {
-        var seen = {};
+        var seen = Object.create(null);
         var out = [];
         list.forEach(function (t) {
           var k = normalizeRule(t);
@@ -614,7 +670,7 @@
         opts = opts || {};
         organized = organized || organizeFragments("");
         cards = Array.isArray(cards) ? cards : [];
-        var week = isWeekKey(opts.week) ? opts.week : isoWeekKey(opts.now || new Date());
+        var week = isWeekKey(opts.week) ? opts.week : isoWeekKey(validDate(opts.now));
         var weekCards = cards.filter(function (c) { return c.week === week; });
         var lib = buildRuleLibrary(cards);
         var lines = [];
@@ -660,7 +716,7 @@
         return lines.join("\n");
       }
 
-      function cell(v) { return mdSafe(v).replace(/\|/g, "\\|"); }
+      function cell(v) { return mdSafe(v).replace(/\r?\n/g, " ").replace(/\|/g, "\\|"); }
       function cardToMarkdown(c) {
         var lines = [
           "### 「周周蠢」决策回顾卡 · " + mdSafe(c.week),
@@ -706,13 +762,15 @@
       function parseState(rawText) {
         var empty = { schema: SCHEMA, cards: [], fragments: "", reportWeek: "" };
         if (rawText == null || rawText === "") return { state: empty, recovered: false, dropped: 0 };
+        var text = str(rawText).replace(/^\uFEFF/, "").trim();
+        if (!text) return { state: empty, recovered: false, dropped: 0 };
         var data;
-        try { data = JSON.parse(rawText); } catch (e) { return { state: empty, recovered: true, dropped: 0 }; }
+        try { data = JSON.parse(text); } catch (e) { return { state: empty, recovered: true, dropped: 0 }; }
         if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.cards)) {
           return { state: empty, recovered: true, dropped: 0 };
         }
         var cards = [];
-        var ids = {};
+        var ids = Object.create(null);
         var dropped = 0;
         data.cards.forEach(function (c) {
           var s = sanitizeCard(c);
@@ -740,6 +798,40 @@
           fragments: typeof state.fragments === "string" ? state.fragments : "",
           reportWeek: isWeekKey(state.reportWeek) ? state.reportWeek : ""
         });
+      }
+
+      function inspectImport(rawText) {
+        var parsed = parseState(rawText);
+        var text = str(rawText).replace(/^\uFEFF/, "").trim();
+        if (!text) return { ok: false, reason: "empty", parsed: parsed };
+        var data;
+        try { data = JSON.parse(text); } catch (e) { return { ok: false, reason: "invalid-json", parsed: parsed }; }
+        if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.cards)) {
+          return { ok: false, reason: "bad-shape", parsed: parsed };
+        }
+        return { ok: true, reason: "", parsed: parsed };
+      }
+
+      function mergeImportedState(current, incoming) {
+        current = current || { cards: [], fragments: "", reportWeek: "" };
+        incoming = incoming || { cards: [], fragments: "", reportWeek: "" };
+        var cards = Array.isArray(current.cards) ? current.cards.slice() : [];
+        var ids = Object.create(null);
+        cards.forEach(function (c) { if (c && c.id) ids[c.id] = true; });
+        var added = 0;
+        var skipped = 0;
+        (Array.isArray(incoming.cards) ? incoming.cards : []).forEach(function (c) {
+          var s = sanitizeCard(c);
+          if (!s) { skipped += 1; return; }
+          if (ids[s.id]) { skipped += 1; return; }
+          ids[s.id] = true;
+          cards.push(s);
+          added += 1;
+        });
+        var fragments = typeof current.fragments === "string" ? current.fragments : "";
+        if (!fragments && typeof incoming.fragments === "string") fragments = incoming.fragments;
+        var reportWeek = isWeekKey(current.reportWeek) ? current.reportWeek : (isWeekKey(incoming.reportWeek) ? incoming.reportWeek : "");
+        return { state: { schema: SCHEMA, cards: cards, fragments: fragments, reportWeek: reportWeek }, added: added, skipped: skipped };
       }
 
       function loadState(storage) {
@@ -801,7 +893,8 @@
         validateCard: validateCard, normalizeRule: normalizeRule, addCard: addCard, toggleVerified: toggleVerified, removeCard: removeCard,
         buildRuleLibrary: buildRuleLibrary, computeWeeklyTrend: computeWeeklyTrend, diagnoseTrend: diagnoseTrend, buildTrendSvg: buildTrendSvg,
         organizeFragments: organizeFragments, buildWeeklyReportMarkdown: buildWeeklyReportMarkdown, cardToMarkdown: cardToMarkdown,
-        parseState: parseState, serializeState: serializeState, loadState: loadState, saveState: saveState, sampleCards: sampleCards
+        parseState: parseState, serializeState: serializeState, inspectImport: inspectImport, mergeImportedState: mergeImportedState,
+        loadState: loadState, saveState: saveState, sampleCards: sampleCards, isoWeeksInYear: isoWeeksInYear
       };
       root.WeeklyReviewMirror = api;
       if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -815,14 +908,28 @@
       var esc = Core.escapeHtml;
 
       var storage = null;
-      try { storage = window.localStorage; } catch (e) { storage = null; }
+      var storageBlocked = false;
+      try {
+        storage = window.localStorage;
+        if (!storage) storageBlocked = true;
+      } catch (e) { storage = null; storageBlocked = true; }
       var loaded = Core.loadState(storage);
       var state = loaded.state;
+
+      function showStorageBanner(text) {
+        var b = $("storage-banner");
+        b.textContent = text;
+        b.classList.add("show");
+      }
 
       var sampleIdx = 0;
       var organized = Core.organizeFragments(state.fragments);
 
-      function persist() { Core.saveState(storage, state); }
+      function persist() {
+        var ok = Core.saveState(storage, state);
+        if (!ok) showStorageBanner("本地存储不可用或空间不足，当前修改只保留在本次打开的页面里，刷新后会丢失。请先导出 JSON 备份。");
+        return ok;
+      }
 
       function showAlert(el, kind, html) {
         el.className = "alert show " + kind;
@@ -830,10 +937,10 @@
       }
       function hideAlert(el) { el.className = "alert"; el.innerHTML = ""; }
 
-      if (loaded.recovered) {
-        var b = $("storage-banner");
-        b.textContent = loaded.dropped ? "检测到本地记录中有 " + loaded.dropped + " 条损坏数据，已自动剔除，其余记录保留。" : "检测到本地记录损坏或无法读取，已安全重置为空记录。";
-        b.classList.add("show");
+      if (storageBlocked) {
+        showStorageBanner("浏览器禁止使用本地存储，当前修改只保留在本次打开的页面里，刷新后会丢失。请先导出 JSON 备份。");
+      } else if (loaded.recovered) {
+        showStorageBanner(loaded.dropped ? "检测到本地记录中有 " + loaded.dropped + " 条损坏数据，已自动剔除，其余记录保留。" : "检测到本地记录损坏或无法读取，已安全重置为空记录。");
       }
 
       // ---------- week inputs ----------
@@ -873,7 +980,14 @@
       }
 
       // ---------- Module A rendering ----------
+      var clearArmed = false;
+      function disarmClear() {
+        clearArmed = false;
+        $("btn-clear-cards").textContent = "清空全部";
+      }
+
       function renderCards() {
+        disarmClear();
         var list = $("card-list");
         var cards = state.cards.slice().sort(function (a, b) {
           return Core.compareWeeks(b.week, a.week) || String(b.createdAt).localeCompare(String(a.createdAt));
@@ -929,8 +1043,8 @@
           return ok;
         } catch (e) { return false; }
       }
-      function downloadText(filename, text) {
-        var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+      function downloadText(filename, text, mime) {
+        var blob = new Blob([text], { type: mime || "text/markdown;charset=utf-8" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         a.href = url;
@@ -983,11 +1097,57 @@
       });
 
       $("btn-clear-cards").addEventListener("click", function () {
-        if (!state.cards.length) return;
+        if (!state.cards.length) { disarmClear(); return; }
+        if (!clearArmed) {
+          clearArmed = true;
+          this.textContent = "再点一次确认清空";
+          showAlert($("card-alert"), "warn", "清空会删除全部回顾卡。再点一次「再点一次确认清空」才会执行。");
+          return;
+        }
+        disarmClear();
         state.cards = [];
         persist();
         showAlert($("card-alert"), "ok", "已清空全部回顾卡。");
         renderAll();
+      });
+
+      $("btn-export-json").addEventListener("click", function () {
+        downloadText("weekly-review-mirror-backup.json", Core.serializeState(state), "application/json;charset=utf-8");
+        showAlert($("backup-alert"), "ok", "已导出 JSON 备份，共 " + state.cards.length + " 张回顾卡。");
+      });
+
+      $("import-json").addEventListener("change", function () {
+        var input = this;
+        var file = input.files && input.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+          input.value = "";
+          showAlert($("backup-alert"), "err", "导入失败：文件超过 2 MB，现有记录没有改动。");
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          var checked = Core.inspectImport(String(reader.result || ""));
+          input.value = "";
+          if (!checked.ok) {
+            showAlert($("backup-alert"), "err", "导入失败：文件不是可用的 JSON 备份，现有记录没有改动。");
+            return;
+          }
+          var merged = Core.mergeImportedState(state, checked.parsed.state);
+          state = merged.state;
+          organized = Core.organizeFragments(state.fragments);
+          $("fragments").value = state.fragments;
+          if (state.reportWeek) $("report-week").value = state.reportWeek;
+          persist();
+          renderAll();
+          var extra = checked.parsed.dropped ? "，文件中有 " + checked.parsed.dropped + " 条损坏记录未导入" : "";
+          showAlert($("backup-alert"), "ok", "已导入 " + merged.added + " 张回顾卡" + (merged.skipped ? "，跳过 " + merged.skipped + " 张重复或无效记录" : "") + extra + "。");
+        };
+        reader.onerror = function () {
+          input.value = "";
+          showAlert($("backup-alert"), "err", "导入失败：无法读取该文件，现有记录没有改动。");
+        };
+        reader.readAsText(file);
       });
 
       $("card-list").addEventListener("click", function (ev) {
