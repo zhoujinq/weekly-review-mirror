@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
-  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.2</title>
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.3</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -141,7 +141,7 @@
         <h1>周周蠢 · 决策复盘镜子</h1>
         <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
       </div>
-      <span class="ver">v0.1.2</span>
+      <span class="ver">v0.1.3</span>
     </header>
 
     <nav class="tabs" aria-label="模块导航">
@@ -275,14 +275,14 @@
       <ul class="rules" id="rule-library"></ul>
     </section>
 
-    <footer>Weekly Review Mirror v0.1.2 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+    <footer>Weekly Review Mirror v0.1.3 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
   </div>
 
   <script id="core-logic">
     (function (root) {
       "use strict";
 
-      var VERSION = "0.1.2";
+      var VERSION = "0.1.3";
       var STORAGE_KEY = "weekly-review-mirror:v1";
       var SCHEMA = 1;
       var MIN_FIELD_LEN = 4;
@@ -350,7 +350,18 @@
         return n <= isoWeeksInYear(year);
       }
       function weekIndex(w) { return Number(w.slice(0, 4)) * 53 + Number(w.slice(6)); }
-      function compareWeeks(a, b) { return weekIndex(a) - weekIndex(b); }
+      function sortableWeek(w) { return typeof w === "string" && isWeekKey(w); }
+      function compareWeeks(a, b) {
+        var va = sortableWeek(a), vb = sortableWeek(b);
+        if (!va || !vb) return va === vb ? 0 : (va ? -1 : 1);
+        return weekIndex(a) - weekIndex(b);
+      }
+      // 界面按周次从新到旧排列，非法周次在两个方向上都放在最后。
+      function compareWeeksDesc(a, b) {
+        var va = sortableWeek(a), vb = sortableWeek(b);
+        if (!va || !vb) return va === vb ? 0 : (va ? -1 : 1);
+        return weekIndex(b) - weekIndex(a);
+      }
 
       var VAGUE = /^(懂了|略|ok|okay|无|没有|不知道|同上|待定|下次注意|以后注意|小心点|多检查|注意|n\/a|na|\/|-|—)$/i;
 
@@ -449,7 +460,10 @@
         var map = Object.create(null);
         var order = [];
         (cards || []).slice().sort(function (a, b) {
-          return compareWeeks(a.week, b.week) || str(a.createdAt).localeCompare(str(b.createdAt));
+          var order = compareWeeks(a.week, b.week);
+          if (order !== 0) return order;
+          if (!sortableWeek(a.week)) return 0;
+          return str(a.createdAt).localeCompare(str(b.createdAt));
         }).forEach(function (c) {
           var key = normalizeRule(c.rule);
           if (!key) return;
@@ -931,7 +945,7 @@
 
       var api = {
         VERSION: VERSION, STORAGE_KEY: STORAGE_KEY, FIELDS: FIELDS, MIN_FIELD_LEN: MIN_FIELD_LEN, SAMPLE_FRAGMENTS: SAMPLE_FRAGMENTS,
-        escapeHtml: escapeHtml, mdSafe: mdSafe, isoWeekKey: isoWeekKey, isWeekKey: isWeekKey, compareWeeks: compareWeeks, localDateKey: localDateKey,
+        escapeHtml: escapeHtml, mdSafe: mdSafe, isoWeekKey: isoWeekKey, isWeekKey: isWeekKey, compareWeeks: compareWeeks, compareWeeksDesc: compareWeeksDesc, localDateKey: localDateKey,
         validateCard: validateCard, normalizeRule: normalizeRule, addCard: addCard, toggleVerified: toggleVerified, removeCard: removeCard,
         buildRuleLibrary: buildRuleLibrary, computeWeeklyTrend: computeWeeklyTrend, diagnoseTrend: diagnoseTrend, buildTrendSvg: buildTrendSvg,
         organizeFragments: organizeFragments, buildWeeklyReportMarkdown: buildWeeklyReportMarkdown, cardToMarkdown: cardToMarkdown,
@@ -1032,7 +1046,10 @@
         disarmClear();
         var list = $("card-list");
         var cards = state.cards.slice().sort(function (a, b) {
-          return Core.compareWeeks(b.week, a.week) || String(b.createdAt).localeCompare(String(a.createdAt));
+          var order = Core.compareWeeksDesc(a.week, b.week);
+          if (order !== 0) return order;
+          if (typeof a.week !== "string" || !Core.isWeekKey(a.week)) return 0;
+          return String(b.createdAt).localeCompare(String(a.createdAt));
         });
         $("card-count").textContent = cards.length + " 张";
         if (!cards.length) {

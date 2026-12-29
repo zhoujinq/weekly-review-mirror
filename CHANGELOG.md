@@ -2,6 +2,11 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式。
 
+## [0.1.3] - 2026-12-30
+
+### Fixed
+- 规则库和倒序显示的回顾卡排序时，非法周次排在最后并保持原有顺序。
+
 ## [0.1.2] - 2026-12-29
 
 ### Fixed
