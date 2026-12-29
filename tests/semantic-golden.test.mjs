@@ -43,7 +43,8 @@ const SEMANTIC_CASES = [
   ["未来会完成报告", "pitfalls", "## 踩坑与周周蠢"],
   ["下周整理文档", "outputs", "## 真实产出"],
   ["登录页面出现报错", "next", "**下周计划**"],
-  ["是否完成了部署？", "pitfalls", "## 踩坑与周周蠢"]
+  ["是否完成了部署？", "pitfalls", "## 踩坑与周周蠢"],
+  ["没有修复导出报错", "pitfalls", "## 真实产出"]
 ];
 
 function placements(input) {

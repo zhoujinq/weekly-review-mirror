@@ -56,8 +56,7 @@ test("用户明确写出的栏目标题保持优先", () => {
   assert.equal(category("修复了导出报错", "**下周计划**"), "next");
   assert.equal(category("修复了导出报错", "## 真实产出"), "outputs");
   assert.equal(category("整理会议材料", "## 下周计划"), "next");
-  assert.equal(category("没有修复导出报错", "## 真实产出"), "outputs");
-  assert.equal(category("没有修复导出报错", "## 踩坑与周周蠢"), "pitfalls");
+  assert.equal(category("没有修复导出报错", "## 真实产出"), "pitfalls");
 });
 
 test("无标点的转折和后续计划不会被当成全部完成", () => {

@@ -756,7 +756,8 @@
       }
 
       function classifyLine(text, section) {
-        // 用户明确指定的栏目决定分类，不再由正文关键词改写。
+        // 明确否定、未完成的句子不得算作产出；其余按用户指定的栏目分类。
+        if (section === "outputs" && hasNegatedWork(text)) return "pitfalls";
         if (section) return section;
         if (isQuestion(text)) {
           // 疑问句不能算作产出；已有的计划或问题线索保留，其余留给人工判断。
