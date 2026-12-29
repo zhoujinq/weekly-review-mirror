@@ -76,6 +76,40 @@ test("语义对照：混合输入中每条最多落入一个分类", () => {
   }
 });
 
+const REGRESSION_CASES = [
+  [1,"开完会完成了需求评审","outputs"],
+  [1,"协调会通过了需求评审","outputs"],
+  [1,"讨论会提交了新方案","outputs"],
+  [1,"评审会通过了设计方案","outputs"],
+  [1,"周会完成了同步","outputs"],
+  [1,"开完会修复了登录报错","pitfalls"],
+  [2,"超出预期完成了目标","outputs"],
+  [2,"按预期完成了迁移","outputs"],
+  [2,"如预期完成了迁移","outputs"],
+  [2,"提前于预期完成了任务","outputs"],
+  [2,"超出预计完成了指标","outputs"],
+  [2,"预计明天发布","next"],
+  [3,"修复了用户无法提交订单的缺陷","outputs","## 真实产出"],
+  [3,"修复了用户未完成付款导致的订单异常","outputs","## 真实产出"],
+  [3,"已修复没有发布权限导致的故障","outputs","## 真实产出"],
+  [3,"没有修复导出报错","pitfalls","## 真实产出"],
+  [4,"在完成了测试后发现了报错","pitfalls"],
+  [4,"在提交了报告后发现了错误","pitfalls"],
+  [4,"在修复了登录问题后发现了新报错","pitfalls"],
+  [4,"完成了测试后发现了报错","pitfalls"],
+  [4,"提交了报告后发现了错误","pitfalls"],
+  [4,"修复了登录问题后发现了新报错","pitfalls"],
+];
+const REGRESSION_GROUPS = { 1: "会议名词", 2: "参照预期", 3: "宾语中的否定", 4: "时间从句后的故障" };
+
+for (const [group, text, expected, heading] of REGRESSION_CASES) {
+  const label = (heading ? heading + " / " : "") + text;
+  test("语义回归：" + REGRESSION_GROUPS[group] + " / " + label, () => {
+    const input = (heading ? heading + "\n" : "") + "- " + text;
+    assert.deepEqual(placements(input), [{ bucket: expected, text }], label);
+  });
+}
+
 test("内置示例碎片的分类保持不变", () => {
   const o = Core.organizeFragments(Core.SAMPLE_FRAGMENTS);
   assert.deepEqual(Array.from(o.outputs), [
