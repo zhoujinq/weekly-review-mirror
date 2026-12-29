@@ -621,9 +621,16 @@
         return false;
       }
 
+      function hasNegatedWork(text) {
+        // “完成了上周未完成的报告”中的否定只修饰对象。
+        var normalized = text.replace(new RegExp(NEGATED_WORK.source + "的", "g"), "");
+        return NEGATED_WORK.test(normalized);
+      }
+
       function isCompletedStatement(text) {
-        if (/[?？]/.test(text) || NEGATED_WORK.test(text)) return false;
-        var clauses = text.split(/[，,。；;！!、]+/).map(function (c) { return c.trim(); }).filter(Boolean);
+        if (/[?？]/.test(text) || hasNegatedWork(text)) return false;
+        if (/^(?:如果|假如|假使|假设|倘若|要是)/.test(text)) return false;
+        var clauses = text.split(/[，,。；;！!、]+|但是|但|然而|不过|(?=并(?:计划|打算|准备|需要|将要))/).map(function (c) { return c.trim(); }).filter(Boolean);
         return clauses.length > 0 && clauses.every(isCompletedClause);
       }
 
@@ -631,7 +638,7 @@
         if (isCompletedStatement(text)) return section || "outputs";
         if (NEXT_RE.test(text)) return "next";
         if (PIT_RE.test(text)) return "pitfalls";
-        if (NEGATED_WORK.test(text)) {
+        if (hasNegatedWork(text)) {
           if (/(?:下周|下一步|接下来|明天|计划|待办|打算)/.test(text)) return "next";
           return section || "pitfalls";
         }
@@ -678,7 +685,9 @@
           text = text.replace(/^(?:周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}[-/.月]\d{1,2}日?|\d{4}-\d{2}-\d{2})(?:\s+\d{1,2}:\d{2})?\s*[:：]\s*/, "");
           if (!text) return;
           total += 1;
-          buckets[classifyLine(text, section)].push(text);
+          var unchecked = /^\s*(?:>+\s*)?(?:(?:[-*+•·]|\d+[.)、])\s*|\d+(?:、|[.．])\s*)?\[\s\]/.test(line);
+          var bucket = unchecked && !section && isCompletedStatement(text) ? "next" : classifyLine(text, section);
+          buckets[bucket].push(text);
         });
         var outputs = dedupeKeepOrder(buckets.outputs);
         var pitfalls = dedupeKeepOrder(buckets.pitfalls);

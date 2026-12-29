@@ -58,3 +58,14 @@ test("用户明确写出的栏目标题保持优先", () => {
   assert.equal(category("整理会议材料", "## 下周计划"), "next");
   assert.equal(category("没有修复导出报错", "## 真实产出"), "pitfalls");
 });
+
+test("无标点的转折和后续计划不会被当成全部完成", () => {
+  assert.equal(category("修复了导出报错但导入还是失败"), "pitfalls");
+  assert.equal(category("完成了下周排期表并计划明天发送"), "next");
+  assert.equal(category("如果导出报错已修复"), "pitfalls");
+  assert.equal(category("完成了上周未完成的报告"), "outputs");
+  assert.equal(category("[ ] 修复了导出报错"), "next");
+  const o = Core.organizeFragments("- [ ] 完成了下周排期表\n- [ ] 修复了导出报错");
+  assert.deepEqual([...o.outputs], []);
+  assert.equal(o.next.length, 2);
+});
