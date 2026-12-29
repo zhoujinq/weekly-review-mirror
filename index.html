@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
-  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.1</title>
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.2</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -141,7 +141,7 @@
         <h1>周周蠢 · 决策复盘镜子</h1>
         <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
       </div>
-      <span class="ver">v0.1.1</span>
+      <span class="ver">v0.1.2</span>
     </header>
 
     <nav class="tabs" aria-label="模块导航">
@@ -275,14 +275,14 @@
       <ul class="rules" id="rule-library"></ul>
     </section>
 
-    <footer>Weekly Review Mirror v0.1.1 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+    <footer>Weekly Review Mirror v0.1.2 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
   </div>
 
   <script id="core-logic">
     (function (root) {
       "use strict";
 
-      var VERSION = "0.1.1";
+      var VERSION = "0.1.2";
       var STORAGE_KEY = "weekly-review-mirror:v1";
       var SCHEMA = 1;
       var MIN_FIELD_LEN = 4;
@@ -601,9 +601,40 @@
           .trim();
       }
 
+      var COMPLETED_VERBS = "完成|修复|修正|解决|排除|做完|写完|修好|搞定|交付|提交|发布|上线|合并|跑通|整理";
+      var NEGATED_WORK = /(?:没有|还未|尚未|并未|未曾|没能|未能|无法|不能|没|未)(?:再|能|成功|彻底|完全)?(?:完成|修复|修正|解决|做完|写完|修好|搞定|交付|提交|发布|上线|合并|跑通)/;
+
+      function isCompletedClause(clause) {
+        var c = clause.trim().replace(/^(?:并且|并|同时|也)/, "");
+        if (!c) return false;
+        var prefix = "^(?:(?:我|我们|今天|今日|昨天|本周|这周|刚刚|刚才|终于|成功|顺利|按计划)\\s*)*";
+        var start = new RegExp(prefix + "(?:(?:已经|已)(?:" + COMPLETED_VERBS + ")了?|(?:" + COMPLETED_VERBS + ")了)(.*)$");
+        var m = start.exec(c);
+        if (m) {
+          // “完成了……以后再……”描述的是条件，不是已完成的工作。
+          return !/(?:之后|以后|后|再)(?:再|开始|继续|进行|提交|交付|处理)|^(?:没有|没|吗)/.test(m[1]) && !/(?:吗|么)$/.test(m[1]);
+        }
+        // 主语在前：导出报错已修复、下周排期表已经完成了。
+        if (!/^(?:下周|下一步|接下来|明天|计划|待办|打算)/.test(c)) {
+          return new RegExp("^.+?(?:已经|已)(?:" + COMPLETED_VERBS + ")了?$").test(c);
+        }
+        return false;
+      }
+
+      function isCompletedStatement(text) {
+        if (/[?？]/.test(text) || NEGATED_WORK.test(text)) return false;
+        var clauses = text.split(/[，,。；;！!、]+/).map(function (c) { return c.trim(); }).filter(Boolean);
+        return clauses.length > 0 && clauses.every(isCompletedClause);
+      }
+
       function classifyLine(text, section) {
+        if (isCompletedStatement(text)) return section || "outputs";
         if (NEXT_RE.test(text)) return "next";
         if (PIT_RE.test(text)) return "pitfalls";
+        if (NEGATED_WORK.test(text)) {
+          if (/(?:下周|下一步|接下来|明天|计划|待办|打算)/.test(text)) return "next";
+          return section || "pitfalls";
+        }
         if (OUT_RE.test(text)) return "outputs";
         if (section) return section;
         return "notes";
