@@ -125,7 +125,7 @@ test("规则库：非法周次统一放在最后，非法项保持原有顺序",
   ];
   const before = JSON.stringify(cards);
   const lib = Core.buildRuleLibrary(cards);
-  assert.deepEqual(Array.from(lib, r => r.cardIds[0]), ["early1", "early2", "tie1", "tie2", "late", "bad1", "bad2", "missing", "bad3"]);
+  assert.deepEqual(Array.from(lib, r => r.cardIds[0]), ["early1", "early2", "tie1", "tie2", "late", "bad2", "missing", "bad3"]);
   assert.deepEqual(Array.from(lib[0].cardIds), ["early1", "bad1"]);
   assert.equal(lib[0].firstWeek, "2026-W01");
   assert.equal(JSON.stringify(cards), before);

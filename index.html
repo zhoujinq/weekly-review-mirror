@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
-  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.2</title>
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.3</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -141,7 +141,7 @@
         <h1>周周蠢 · 决策复盘镜子</h1>
         <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
       </div>
-      <span class="ver">v0.1.2</span>
+      <span class="ver">v0.1.3</span>
     </header>
 
     <nav class="tabs" aria-label="模块导航">
@@ -275,14 +275,14 @@
       <ul class="rules" id="rule-library"></ul>
     </section>
 
-    <footer>Weekly Review Mirror v0.1.2 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+    <footer>Weekly Review Mirror v0.1.3 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
   </div>
 
   <script id="core-logic">
     (function (root) {
       "use strict";
 
-      var VERSION = "0.1.2";
+      var VERSION = "0.1.3";
       var STORAGE_KEY = "weekly-review-mirror:v1";
       var SCHEMA = 1;
       var MIN_FIELD_LEN = 4;
@@ -350,7 +350,18 @@
         return n <= isoWeeksInYear(year);
       }
       function weekIndex(w) { return Number(w.slice(0, 4)) * 53 + Number(w.slice(6)); }
-      function compareWeeks(a, b) { return weekIndex(a) - weekIndex(b); }
+      function sortableWeek(w) { return typeof w === "string" && isWeekKey(w); }
+      function compareWeeks(a, b) {
+        var va = sortableWeek(a), vb = sortableWeek(b);
+        if (!va || !vb) return va === vb ? 0 : (va ? -1 : 1);
+        return weekIndex(a) - weekIndex(b);
+      }
+      // 界面按周次从新到旧排列，非法周次在两个方向上都放在最后。
+      function compareWeeksDesc(a, b) {
+        var va = sortableWeek(a), vb = sortableWeek(b);
+        if (!va || !vb) return va === vb ? 0 : (va ? -1 : 1);
+        return weekIndex(b) - weekIndex(a);
+      }
 
       var VAGUE = /^(懂了|略|ok|okay|无|没有|不知道|同上|待定|下次注意|以后注意|小心点|多检查|注意|n\/a|na|\/|-|—)$/i;
 
@@ -449,7 +460,10 @@
         var map = Object.create(null);
         var order = [];
         (cards || []).slice().sort(function (a, b) {
-          return compareWeeks(a.week, b.week) || str(a.createdAt).localeCompare(str(b.createdAt));
+          var order = compareWeeks(a.week, b.week);
+          if (order !== 0) return order;
+          if (!sortableWeek(a.week)) return 0;
+          return str(a.createdAt).localeCompare(str(b.createdAt));
         }).forEach(function (c) {
           var key = normalizeRule(c.rule);
           if (!key) return;
@@ -603,22 +617,87 @@
 
       var COMPLETED_VERBS = "完成|修复|修正|解决|排除|做完|写完|修好|搞定|交付|提交|发布|上线|合并|跑通|整理";
       var NEGATED_WORK = /(?:没有|还未|尚未|并未|未曾|没能|未能|无法|不能|没|未)(?:再|能|成功|彻底|完全)?(?:完成|修复|修正|解决|做完|写完|修好|搞定|交付|提交|发布|上线|合并|跑通)/;
+      var ACTION_RE = new RegExp(COMPLETED_VERBS + "|产出|通过|落地|实现|处理|优化|迁移|部署");
+      var CALENDAR = "(?:上|这|本)?(?:周|星期|礼拜)[一二三四五六日天]|" +
+        "\\d{4}[-/.年]\\d{1,2}[-/.月]\\d{1,2}[日号]?|\\d{1,2}月\\d{1,2}[日号]?|" +
+        "\\d{1,2}[-/.]\\d{1,2}日?|\\d{1,2}:\\d{2}";
+      var PAST_PREFIX = new RegExp("^(?:并且|并|同时|也|随后|然后|我们|我|团队|在|于|" +
+        "今天|今日|昨天|昨日|前天|今早|今晚|上午|下午|晚上|早上|凌晨|本周|这周|上周|周末|当天|" +
+        "刚刚|刚才|终于|成功|顺利|按计划|照计划|如期|按时|提前|" + CALENDAR + ")\\s*");
+      var FUTURE_TIME_SOURCE = "下(?:周|星期|礼拜|个月|月|季度)|明年|明天|后天|未来|将来|今后|接下来|下一步|稍后|后期";
+      var FUTURE_MODAL_SOURCE = "将会|将要|打算|预计|预期|准备|计划|争取|希望|会|将";
+      var FUTURE_MARK = new RegExp(FUTURE_TIME_SOURCE + "|" + FUTURE_MODAL_SOURCE, "g");
+      var FUTURE_MODIFIER = new RegExp("(?:" + FUTURE_TIME_SOURCE + "|" + FUTURE_MODAL_SOURCE +
+        "|在|于|尽快|继续|逐步|优先|立即|马上|统一|成功|彻底|再|也|都|先|开始|要|不|可能|" +
+        CALENDAR + "|[0-9一二两三四五六七八九十几]+(?:天|日|周|个月|月|小时)|内|前|期间|上午|下午|晚上|早上)\\s*", "y");
+      var SEQUENTIAL = /(?:之后|以后|后|再)(?:再|就|才|开始|继续|进行|提交|交付|处理)/;
+      var INCIDENT = /^(?:遇到|碰到|遇见|发现|出现|发生).+$/;
+      var RESOLUTION = /修复|修正|解决|排除|修好/;
 
-      function isCompletedClause(clause) {
-        var c = clause.trim().replace(/^(?:并且|并|同时|也)/, "");
-        if (!c) return false;
-        var prefix = "^(?:(?:我|我们|今天|今日|昨天|本周|这周|刚刚|刚才|终于|成功|顺利|按计划)\\s*)*";
-        var start = new RegExp(prefix + "(?:(?:已经|已)(?:" + COMPLETED_VERBS + ")了?|(?:" + COMPLETED_VERBS + ")了)(.*)$");
-        var m = start.exec(c);
-        if (m) {
-          // “完成了……以后再……”描述的是条件，不是已完成的工作。
-          return !/(?:之后|以后|后|再)(?:再|开始|继续|进行|提交|交付|处理)|^(?:没有|没|吗)/.test(m[1]) && !/(?:吗|么)$/.test(m[1]);
+      function splitClauses(text) {
+        return text.split(/[，,。；;！!、]+|但是|但|然而|不过|(?=并(?:计划|打算|准备|需要|将会|将要|将|会))/).map(function (c) { return c.trim(); }).filter(Boolean);
+      }
+
+      // 只看主要动作前面的部分：时间或意愿修饰动作时才表示将来。
+      // “周日完成了下周排期表”中的“下周”修饰对象，不表示将来。
+      function isFutureClause(clause) {
+        var action = ACTION_RE.exec(clause);
+        if (!action || action.index === 0) return false;
+        var before = clause.slice(0, action.index);
+        var after = clause.slice(action.index + action[0].length);
+        if (/(?:已经|已)(?:被)?$/.test(before)) return false;
+        before = before.replace(/(?:按照?|依照?|照|原)计划/g, "");
+        FUTURE_MARK.lastIndex = 0;
+        var markers = Array.from(before.matchAll(FUTURE_MARK));
+        var memo = new Map();
+
+        // 记录每个位置能否只经过修饰语到达动作，避免重复扫描同一段文字。
+        function reachesAction(start) {
+          var path = [];
+          var pos = start;
+          var result;
+          while (true) {
+            if (memo.has(pos)) { result = memo.get(pos); break; }
+            path.push(pos);
+            if (pos === before.length) { result = true; break; }
+            FUTURE_MODIFIER.lastIndex = pos;
+            var modifier = FUTURE_MODIFIER.exec(before);
+            if (modifier && modifier[0]) { pos += modifier[0].length; continue; }
+            // 把 / 将 + 对象 + 动作：对象可以位于动作之前。
+            result = (before.charAt(pos) === "把" || before.charAt(pos) === "将") && pos + 1 < before.length;
+            break;
+          }
+          path.forEach(function (p) { memo.set(p, result); });
+          return result;
         }
-        // 主语在前：导出报错已修复、下周排期表已经完成了。
-        if (!/^(?:下周|下一步|接下来|明天|计划|待办|打算)/.test(c)) {
-          return new RegExp("^.+?(?:已经|已)(?:" + COMPLETED_VERBS + ")了?$").test(c);
+
+        for (var i = 0; i < markers.length; i++) {
+          var marker = markers[i][0];
+          var index = markers[i].index;
+          if (marker === "会" && index > 0 && /[大早晚例晨年常开]/.test(before.charAt(index - 1))) continue;
+          // “将数据提交了”中的“将”引出动作对象，动作已经发生。
+          if (marker === "将" && after.charAt(0) === "了") continue;
+          if (reachesAction(index + marker.length)) return true;
         }
         return false;
+      }
+
+      function isCompletedClause(clause) {
+        var c = clause.trim();
+        if (!c) return false;
+        while (c) {
+          var p = PAST_PREFIX.exec(c);
+          if (!p || !p[0]) break;
+          c = c.slice(p[0].length);
+        }
+        var start = new RegExp("^(?:(?:已经|已)(?:" + COMPLETED_VERBS + ")了?|(?:" + COMPLETED_VERBS + ")了)(.*)$");
+        var m = start.exec(c);
+        if (m) {
+          return !SEQUENTIAL.test(m[1]) && !/^(?:没有|没|吗)/.test(m[1]) && !/(?:吗|么)$/.test(m[1]);
+        }
+        // 主语在前：导出报错已修复、下周排期表已经完成了。
+        if (isFutureClause(clause)) return false;
+        return new RegExp("^.+?(?:已经|已)(?:被)?(?:" + COMPLETED_VERBS + ")了?$").test(clause);
       }
 
       function hasNegatedWork(text) {
@@ -627,23 +706,77 @@
         return NEGATED_WORK.test(normalized);
       }
 
+      function isQuestion(text) {
+        var t = text.trim();
+        if (/[?？]/.test(t)) return true;
+        t = t.replace(/[。！!]+$/, "");
+        if (/吗$/.test(t) || /(?:了没有|了没)$/.test(t)) return true;
+        return splitClauses(t).some(function (c) {
+          var action = ACTION_RE.exec(c);
+          var before = action ? c.slice(0, action.index) : c;
+          return /^(?:(?:我们|我|今天|本周|这周|下周)\s*)?(?:是否|能否|有没有|是不是)/.test(before);
+        });
+      }
+
+      function isConditional(text) {
+        return splitClauses(text).some(function (c) {
+          return /^(?:(?:我们|我)\s*)?(?:如果|假如|假使|假设|倘若|倘使|要是|若是|一旦|除非|只要|万一|若(?!干))/.test(c);
+        });
+      }
+
+      function isSequentialPlan(text) {
+        return splitClauses(text).some(function (c) {
+          var action = ACTION_RE.exec(c);
+          if (!action) return false;
+          var rest = c.slice(action.index + action[0].length);
+          var sequence = SEQUENTIAL.exec(rest);
+          if (!sequence) return false;
+          // 后续动作已带“了”，描述的是已经发生的先后顺序。
+          return !/了$/.test(rest) && !/了.+/.test(rest.slice(sequence.index + sequence[0].length));
+        });
+      }
+
       function isCompletedStatement(text) {
-        if (/[?？]/.test(text) || hasNegatedWork(text)) return false;
-        if (/^(?:如果|假如|假使|假设|倘若|要是)/.test(text)) return false;
-        var clauses = text.split(/[，,。；;！!、]+|但是|但|然而|不过|(?=并(?:计划|打算|准备|需要|将要))/).map(function (c) { return c.trim(); }).filter(Boolean);
-        return clauses.length > 0 && clauses.every(isCompletedClause);
+        if (isQuestion(text) || hasNegatedWork(text) || isConditional(text)) return false;
+        var clauses = splitClauses(text);
+        if (!clauses.length) return false;
+        // 先记录遇到的问题、随后说明已解决，整条仍是产出。
+        var pendingIncident = false;
+        for (var i = 0; i < clauses.length; i++) {
+          if (isCompletedClause(clauses[i])) {
+            if (pendingIncident && !RESOLUTION.test(clauses[i])) return false;
+            pendingIncident = false;
+          } else if (INCIDENT.test(clauses[i])) {
+            pendingIncident = true;
+          } else {
+            return false;
+          }
+        }
+        return !pendingIncident;
       }
 
       function classifyLine(text, section) {
-        if (isCompletedStatement(text)) return section || "outputs";
-        if (NEXT_RE.test(text)) return "next";
-        if (PIT_RE.test(text)) return "pitfalls";
-        if (hasNegatedWork(text)) {
-          if (/(?:下周|下一步|接下来|明天|计划|待办|打算)/.test(text)) return "next";
-          return section || "pitfalls";
-        }
-        if (OUT_RE.test(text)) return "outputs";
+        // 用户明确指定的栏目决定分类，不再由正文关键词改写。
         if (section) return section;
+        if (isQuestion(text)) {
+          // 疑问句不能算作产出；已有的计划或问题线索保留，其余留给人工判断。
+          if (NEXT_RE.test(text)) return "next";
+          if (PIT_RE.test(text) || hasNegatedWork(text)) return "pitfalls";
+          return "notes";
+        }
+        if (isCompletedStatement(text)) return "outputs";
+
+        if (isConditional(text) || isSequentialPlan(text)) {
+          if (NEXT_RE.test(text)) return "next";
+          if (PIT_RE.test(text)) return "pitfalls";
+          return "next";
+        }
+
+        if (NEXT_RE.test(text)) return "next";
+        if (splitClauses(text).some(isFutureClause)) return "next";
+        if (PIT_RE.test(text)) return "pitfalls";
+        if (hasNegatedWork(text)) return "pitfalls";
+        if (OUT_RE.test(text)) return "outputs";
         return "notes";
       }
 
@@ -931,7 +1064,7 @@
 
       var api = {
         VERSION: VERSION, STORAGE_KEY: STORAGE_KEY, FIELDS: FIELDS, MIN_FIELD_LEN: MIN_FIELD_LEN, SAMPLE_FRAGMENTS: SAMPLE_FRAGMENTS,
-        escapeHtml: escapeHtml, mdSafe: mdSafe, isoWeekKey: isoWeekKey, isWeekKey: isWeekKey, compareWeeks: compareWeeks, localDateKey: localDateKey,
+        escapeHtml: escapeHtml, mdSafe: mdSafe, isoWeekKey: isoWeekKey, isWeekKey: isWeekKey, compareWeeks: compareWeeks, compareWeeksDesc: compareWeeksDesc, localDateKey: localDateKey,
         validateCard: validateCard, normalizeRule: normalizeRule, addCard: addCard, toggleVerified: toggleVerified, removeCard: removeCard,
         buildRuleLibrary: buildRuleLibrary, computeWeeklyTrend: computeWeeklyTrend, diagnoseTrend: diagnoseTrend, buildTrendSvg: buildTrendSvg,
         organizeFragments: organizeFragments, buildWeeklyReportMarkdown: buildWeeklyReportMarkdown, cardToMarkdown: cardToMarkdown,
@@ -1032,7 +1165,10 @@
         disarmClear();
         var list = $("card-list");
         var cards = state.cards.slice().sort(function (a, b) {
-          return Core.compareWeeks(b.week, a.week) || String(b.createdAt).localeCompare(String(a.createdAt));
+          var order = Core.compareWeeksDesc(a.week, b.week);
+          if (order !== 0) return order;
+          if (!Core.isWeekKey(a.week)) return 0;
+          return String(b.createdAt).localeCompare(String(a.createdAt));
         });
         $("card-count").textContent = cards.length + " 张";
         if (!cards.length) {

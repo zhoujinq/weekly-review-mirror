@@ -1,6 +1,6 @@
 {
   "name": "weekly-review-mirror",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Daily/weekly review + 周周蠢 decision retrospective mirror. Offline single-page workbench, zero dependencies.",
   "private": true,
   "type": "module",
