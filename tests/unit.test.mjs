@@ -332,9 +332,9 @@ test("privacy scan: repo text files contain no emails, phone numbers, local user
 });
 
 // 18
-test("metadata: package.json version 0.1.3, CHANGELOG and SKILL.md present with required stance", () => {
+test("metadata: package.json version 0.1.4, CHANGELOG and SKILL.md present with required stance", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.1.3");
+  assert.equal(pkg.version, "0.1.4");
   const changelog = fs.readFileSync(path.join(rootDir, "CHANGELOG.md"), "utf8");
   assert.match(changelog, /\[0\.1\.0\]/);
   const skill = fs.readFileSync(path.join(rootDir, "SKILL.md"), "utf8");

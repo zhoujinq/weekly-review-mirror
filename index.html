@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
-  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.3</title>
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.4</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -141,7 +141,7 @@
         <h1>周周蠢 · 决策复盘镜子</h1>
         <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
       </div>
-      <span class="ver">v0.1.3</span>
+      <span class="ver">v0.1.4</span>
     </header>
 
     <nav class="tabs" aria-label="模块导航">
@@ -275,14 +275,14 @@
       <ul class="rules" id="rule-library"></ul>
     </section>
 
-    <footer>Weekly Review Mirror v0.1.3 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+    <footer>Weekly Review Mirror v0.1.4 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
   </div>
 
   <script id="core-logic">
     (function (root) {
       "use strict";
 
-      var VERSION = "0.1.3";
+      var VERSION = "0.1.4";
       var STORAGE_KEY = "weekly-review-mirror:v1";
       var SCHEMA = 1;
       var MIN_FIELD_LEN = 4;
@@ -821,9 +821,9 @@
         var text = str(rawText).replace(/^\uFEFF/, "").trim();
         if (!text) return { state: empty, recovered: false, dropped: 0 };
         var data;
-        try { data = JSON.parse(text); } catch (e) { return { state: empty, recovered: true, dropped: 0 }; }
+        try { data = JSON.parse(text); } catch (e) { return { state: empty, recovered: true, dropped: 0, unreadable: true }; }
         if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.cards)) {
-          return { state: empty, recovered: true, dropped: 0 };
+          return { state: empty, recovered: true, dropped: 0, unreadable: true };
         }
         var cards = [];
         var ids = Object.create(null);
@@ -893,11 +893,72 @@
       function loadState(storage) {
         var raw = null;
         try { raw = storage ? storage.getItem(STORAGE_KEY) : null; } catch (e) { return { state: parseState(null).state, recovered: true, dropped: 0 }; }
-        return parseState(raw);
+        var parsed = parseState(raw);
+        parsed.raw = raw;
+        return parsed;
       }
 
       function saveState(storage, state) {
         try { if (!storage) return false; storage.setItem(STORAGE_KEY, serializeState(state)); return true; } catch (e) { return false; }
+      }
+
+      // 以本页上次读取或保存的内容为基准，只把本页的改动应用到最新存档。
+      // 任一边删除的卡片不再复活，避免旧页面让已删除的回顾卡重新出现。
+      function mergeConcurrentStates(baseState, localState, remoteState) {
+        function index(list) {
+          var out = Object.create(null);
+          (list || []).forEach(function (c) { out[c.id] = c; });
+          return out;
+        }
+        function same(a, b) {
+          return JSON.stringify(sanitizeCard(a)) === JSON.stringify(sanitizeCard(b));
+        }
+        var B = index(baseState.cards), L = index(localState.cards), R = index(remoteState.cards);
+        var cards = [], collisions = [];
+        remoteState.cards.forEach(function (r) {
+          var id = r.id;
+          if (B[id]) {
+            if (L[id]) cards.push(same(L[id], B[id]) ? r : L[id]);
+          } else {
+            cards.push(r);
+            if (L[id] && !same(L[id], r)) collisions.push(L[id]);
+          }
+        });
+        localState.cards.forEach(function (l) {
+          if (!B[l.id] && !R[l.id]) cards.push(l);
+        });
+        if (collisions.length) {
+          var used = Object.assign(Object.create(null), B, L, R);
+          collisions.forEach(function (c) {
+            var n = 2, id;
+            do { id = c.id + "-" + n; n += 1; } while (used[id]);
+            var copy = clone(c);
+            copy.id = id;
+            used[id] = true;
+            cards.push(copy);
+          });
+        }
+
+        var bf = baseState.fragments || "", lf = localState.fragments || "", rf = remoteState.fragments || "";
+        var fragments = lf, fragmentsConflict = false;
+        if (lf === bf) fragments = rf;
+        else if (rf === bf || lf === rf) fragments = lf;
+        else {
+          fragmentsConflict = true;
+          if (!rf) fragments = lf;
+          else if (!lf) fragments = rf;
+          else fragments = rf + (rf.slice(-1) === "\n" ? "\n" : "\n\n") + lf;
+        }
+        var bw = baseState.reportWeek || "", lw = localState.reportWeek || "", rw = remoteState.reportWeek || "";
+        return {
+          state: {
+            schema: SCHEMA,
+            cards: cards,
+            fragments: fragments,
+            reportWeek: lw === bw ? rw : lw
+          },
+          fragmentsConflict: fragmentsConflict
+        };
       }
 
       var SAMPLE_CARDS = [
@@ -950,7 +1011,7 @@
         buildRuleLibrary: buildRuleLibrary, computeWeeklyTrend: computeWeeklyTrend, diagnoseTrend: diagnoseTrend, buildTrendSvg: buildTrendSvg,
         organizeFragments: organizeFragments, buildWeeklyReportMarkdown: buildWeeklyReportMarkdown, cardToMarkdown: cardToMarkdown,
         parseState: parseState, serializeState: serializeState, inspectImport: inspectImport, mergeImportedState: mergeImportedState,
-        loadState: loadState, saveState: saveState, sampleCards: sampleCards, isoWeeksInYear: isoWeeksInYear
+        loadState: loadState, saveState: saveState, mergeConcurrentStates: mergeConcurrentStates, sampleCards: sampleCards, isoWeeksInYear: isoWeeksInYear
       };
       root.WeeklyReviewMirror = api;
       if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -971,6 +1032,8 @@
       } catch (e) { storage = null; storageBlocked = true; }
       var loaded = Core.loadState(storage);
       var state = loaded.state;
+      var baseState = Core.parseState(Core.serializeState(state)).state;
+      var seenRaw = loaded.raw;
 
       function showStorageBanner(text) {
         var b = $("storage-banner");
@@ -981,11 +1044,61 @@
       var sampleIdx = 0;
       var organized = Core.organizeFragments(state.fragments);
 
+      function reconcileStorage() {
+        if (!storage) return false;
+        var raw;
+        try { raw = storage.getItem(Core.STORAGE_KEY); } catch (e) { return false; }
+        if (raw === seenRaw) return true;
+        seenRaw = raw;
+        var latest = Core.parseState(raw);
+        if (latest.unreadable) {
+          baseState = latest.state;
+          showStorageBanner("检测到本地记录损坏或无法读取，当前页面的记录仍保留，可先导出 JSON 备份。");
+          return true;
+        }
+        var result = Core.mergeConcurrentStates(baseState, state, latest.state);
+        baseState = latest.state;
+        var previous = state;
+        state = result.state;
+        var cardsChanged = JSON.stringify(previous.cards) !== JSON.stringify(state.cards);
+        var fragmentsChanged = previous.fragments !== state.fragments;
+        var weekChanged = previous.reportWeek !== state.reportWeek;
+        if (fragmentsChanged) {
+          $("fragments").value = state.fragments;
+          organized = Core.organizeFragments(state.fragments);
+        }
+        if (weekChanged) $("report-week").value = state.reportWeek || Core.isoWeekKey(new Date());
+        if (cardsChanged) {
+          renderCards();
+          renderTrend();
+        }
+        if (cardsChanged || fragmentsChanged || weekChanged) renderFragments();
+        if (result.fragmentsConflict) {
+          showStorageBanner("两个页面同时修改了碎片，已保留仍有内容的文字，请检查碎片整理台。");
+        }
+        return true;
+      }
+
       function persist() {
-        var ok = Core.saveState(storage, state);
-        if (!ok) showStorageBanner("本地存储不可用或空间不足，当前修改只保留在本次打开的页面里，刷新后会丢失。请先导出 JSON 备份。");
+        var ok = reconcileStorage() && Core.saveState(storage, state);
+        if (ok) {
+          seenRaw = Core.serializeState(state);
+          baseState = Core.parseState(seenRaw).state;
+        } else {
+          showStorageBanner("本地存储不可用或空间不足，当前修改只保留在本次打开的页面里，刷新后会丢失。请先导出 JSON 备份。");
+        }
         return ok;
       }
+
+      window.addEventListener("storage", function (ev) {
+        if (!storage) return;
+        if (ev.storageArea && ev.storageArea !== storage) return;
+        if (ev.key !== Core.STORAGE_KEY && ev.key !== null) return;
+        reconcileStorage();
+      });
+      window.addEventListener("pageshow", function (ev) {
+        if (ev.persisted && storage) reconcileStorage();
+      });
 
       function showAlert(el, kind, html) {
         el.className = "alert show " + kind;
@@ -1116,6 +1229,7 @@
 
       $("card-form").addEventListener("submit", function (ev) {
         ev.preventDefault();
+        reconcileStorage();
         var res = Core.addCard(state.cards, formInput());
         var alertEl = $("card-alert");
         if (!res.ok) {
@@ -1143,6 +1257,7 @@
       $("btn-reset-form").addEventListener("click", function () { resetForm(); hideAlert($("card-alert")); });
 
       $("btn-sample-all").addEventListener("click", function () {
+        reconcileStorage();
         var added = 0;
         Core.sampleCards(new Date()).forEach(function (s) {
           var exists = state.cards.some(function (c) { return c.title === s.title && c.week === s.week; });
@@ -1156,6 +1271,14 @@
       });
 
       $("btn-clear-cards").addEventListener("click", function () {
+        var wasArmed = clearArmed;
+        var shownCards = JSON.stringify(state.cards);
+        reconcileStorage();
+        if (wasArmed && shownCards !== JSON.stringify(state.cards)) {
+          disarmClear();
+          showAlert($("card-alert"), "warn", "其他页面更新了回顾卡，请确认后再清空。");
+          return;
+        }
         if (!state.cards.length) { disarmClear(); return; }
         if (!clearArmed) {
           clearArmed = true;
@@ -1171,6 +1294,7 @@
       });
 
       $("btn-export-json").addEventListener("click", function () {
+        reconcileStorage();
         downloadText("weekly-review-mirror-backup.json", Core.serializeState(state), "application/json;charset=utf-8");
         showAlert($("backup-alert"), "ok", "已导出 JSON 备份，共 " + state.cards.length + " 张回顾卡。");
       });
@@ -1192,6 +1316,7 @@
             showAlert($("backup-alert"), "err", "导入失败：文件不是可用的 JSON 备份，现有记录没有改动。");
             return;
           }
+          reconcileStorage();
           var merged = Core.mergeImportedState(state, checked.parsed.state);
           state = merged.state;
           organized = Core.organizeFragments(state.fragments);
@@ -1215,10 +1340,16 @@
         var id = btn.getAttribute("data-id");
         var act = btn.getAttribute("data-act");
         if (act === "verify") {
-          state.cards = Core.toggleVerified(state.cards, id).cards;
+          var shown = findCard(id);
+          reconcileStorage();
+          var current = findCard(id);
+          if (shown && current && current.verified === shown.verified) {
+            state.cards = Core.toggleVerified(state.cards, id).cards;
+          }
           persist();
           renderAll();
         } else if (act === "delete") {
+          reconcileStorage();
           state.cards = Core.removeCard(state.cards, id);
           persist();
           renderAll();
