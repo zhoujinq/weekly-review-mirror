@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
-  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.4</title>
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.5</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -141,7 +141,7 @@
         <h1>周周蠢 · 决策复盘镜子</h1>
         <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
       </div>
-      <span class="ver">v0.1.4</span>
+      <span class="ver">v0.1.5</span>
     </header>
 
     <nav class="tabs" aria-label="模块导航">
@@ -275,14 +275,14 @@
       <ul class="rules" id="rule-library"></ul>
     </section>
 
-    <footer>Weekly Review Mirror v0.1.4 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+    <footer>Weekly Review Mirror v0.1.5 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
   </div>
 
   <script id="core-logic">
     (function (root) {
       "use strict";
 
-      var VERSION = "0.1.4";
+      var VERSION = "0.1.5";
       var STORAGE_KEY = "weekly-review-mirror:v1";
       var SCHEMA = 1;
       var MIN_FIELD_LEN = 4;
@@ -941,8 +941,12 @@
 
         var bf = baseState.fragments || "", lf = localState.fragments || "", rf = remoteState.fragments || "";
         var fragments = lf, fragmentsConflict = false;
-        if (lf === bf) fragments = rf;
-        else if (rf === bf || lf === rf) fragments = lf;
+        // 文本框会把 CRLF 和 CR 显示为 LF，仅换行不同不视为内容修改。
+        function sameText(a, b) {
+          return a === b || a.replace(/\r\n?/g, "\n") === b.replace(/\r\n?/g, "\n");
+        }
+        if (sameText(lf, bf)) fragments = rf;
+        else if (sameText(rf, bf) || sameText(lf, rf)) fragments = lf;
         else {
           fragmentsConflict = true;
           if (!rf) fragments = lf;
@@ -1043,6 +1047,13 @@
 
       var sampleIdx = 0;
       var organized = Core.organizeFragments(state.fragments);
+      // 合并结果尚未保存时，重试用本页原来未保存的碎片与最新存档合并，避免反复拼接历史片段。
+      var pendingFragments = null;
+
+      function sameFragmentText(a, b) {
+        a = a || ""; b = b || "";
+        return a === b || a.replace(/\r\n?/g, "\n") === b.replace(/\r\n?/g, "\n");
+      }
 
       function reconcileStorage() {
         if (!storage) return false;
@@ -1052,11 +1063,36 @@
         seenRaw = raw;
         var latest = Core.parseState(raw);
         if (latest.unreadable) {
+          pendingFragments = null;
           baseState = latest.state;
           showStorageBanner("检测到本地记录损坏或无法读取，当前页面的记录仍保留，可先导出 JSON 备份。");
           return true;
         }
         var result = Core.mergeConcurrentStates(baseState, state, latest.state);
+        if (pendingFragments && sameFragmentText(state.fragments, pendingFragments.merged)) {
+          var latestFragments = latest.state.fragments || "";
+          var localFragments = pendingFragments.local;
+          var nextFragments = state.fragments;
+          result.fragmentsConflict = false;
+          if (!sameFragmentText(latestFragments, baseState.fragments || "") &&
+              !sameFragmentText(latestFragments, state.fragments)) {
+            if (!latestFragments) {
+              nextFragments = localFragments;
+              result.fragmentsConflict = true;
+            } else if (sameFragmentText(latestFragments, localFragments)) {
+              nextFragments = localFragments;
+            } else {
+              nextFragments = latestFragments + (latestFragments.slice(-1) === "\n" ? "\n" : "\n\n") + localFragments;
+              result.fragmentsConflict = true;
+            }
+          }
+          result.state.fragments = nextFragments;
+          pendingFragments.merged = nextFragments;
+        } else if (result.fragmentsConflict && state.fragments && latest.state.fragments) {
+          pendingFragments = { local: state.fragments, merged: result.state.fragments };
+        } else {
+          pendingFragments = null;
+        }
         baseState = latest.state;
         var previous = state;
         state = result.state;
@@ -1084,6 +1120,7 @@
         if (ok) {
           seenRaw = Core.serializeState(state);
           baseState = Core.parseState(seenRaw).state;
+          pendingFragments = null;
         } else {
           showStorageBanner("本地存储不可用或空间不足，当前修改只保留在本次打开的页面里，刷新后会丢失。请先导出 JSON 备份。");
         }

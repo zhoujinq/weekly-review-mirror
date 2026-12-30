@@ -1,12 +1,12 @@
 {
   "name": "weekly-review-mirror",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Daily/weekly review + 周周蠢 decision retrospective mirror. Offline single-page workbench, zero dependencies.",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/unit.test.mjs tests/hardening.test.mjs tests/round67.test.mjs tests/completed.test.mjs tests/round90.test.mjs tests/round115.test.mjs",
+    "test": "node --test tests/unit.test.mjs tests/hardening.test.mjs tests/round67.test.mjs tests/completed.test.mjs tests/round90.test.mjs tests/round115.test.mjs tests/round116.test.mjs",
     "e2e": "node tests/e2e.mjs"
   },
   "engines": {

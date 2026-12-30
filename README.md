@@ -1,6 +1,6 @@
 # Weekly Review Mirror · 周周蠢决策复盘镜子
 
-**v0.1.4** · 每日/每周回顾 +「周周蠢」决策复盘 · 纯本地单页 · 零外部依赖
+**v0.1.5** · 每日/每周回顾 +「周周蠢」决策复盘 · 纯本地单页 · 零外部依赖
 
 在线工作台：https://zhoujinq.github.io/weekly-review-mirror/
 
