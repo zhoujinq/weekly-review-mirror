@@ -207,6 +207,20 @@ async function runViewport(browser, vp) {
   assert.equal(await txt("#card-count"), "0 张");
   assert.ok((await overflow()) <= 0);
 
+  const corruptedDownload = page.waitForEvent("download");
+  await page.click("#unreadable-downloads button");
+  assert.equal(fs.readFileSync(await (await corruptedDownload).path(), "utf8"), "{broken json");
+  assert.equal(await page.evaluate(() => localStorage.getItem("weekly-review-mirror:v1")), "{broken json");
+  await page.fill("#fragments", "损坏存档恢复后的新碎片");
+  assert.equal(await page.evaluate(() => localStorage.getItem("weekly-review-mirror:v1:unreadable:1")), "{broken json");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("weekly-review-mirror:v1")).fragments), "损坏存档恢复后的新碎片");
+  await page.reload({ waitUntil: "networkidle" });
+  const savedCorruptedDownload = page.waitForEvent("download");
+  await page.click("#unreadable-downloads button");
+  assert.equal(fs.readFileSync(await (await savedCorruptedDownload).path(), "utf8"), "{broken json");
+  assert.equal(await txt("#card-count"), "0 张");
+  assert.ok((await overflow()) <= 0);
+
   await context.close();
   return { vp: vp.name, consoleErrors, pageErrors, badResponses, externalRequests };
 }

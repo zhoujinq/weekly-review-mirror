@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Weekly Review Mirror：每日/每周回顾 +「周周蠢」决策复盘镜子。纯本地、零外部依赖。">
-  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.5</title>
+  <title>Weekly Review Mirror · 周周蠢决策复盘镜子 v0.1.6</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f3ef'/%3E%3Crect x='5' y='6' width='9' height='20' rx='2' fill='%232f5d45'/%3E%3Crect x='18' y='6' width='9' height='20' rx='2' fill='none' stroke='%232f5d45' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -141,7 +141,7 @@
         <h1>周周蠢 · 决策复盘镜子</h1>
         <p class="lede">让<b>这周的我</b>直面<b>上周的我</b>：当时卡在哪里、怎么拍板、回头看蠢在哪里、如果重来的更优解，以及一条防复发的硬规则。所有数据只存在你自己的浏览器里。</p>
       </div>
-      <span class="ver">v0.1.5</span>
+      <span class="ver">v0.1.6</span>
     </header>
 
     <nav class="tabs" aria-label="模块导航">
@@ -151,6 +151,10 @@
     </nav>
 
     <div id="storage-banner" class="banner warn" role="status"></div>
+    <div id="unreadable-panel" class="banner warn">
+      <div>损坏存档不会自动导入。下载原文并用文本编辑器修复后，可使用「JSON 备份」中的「导入 JSON 备份」恢复记录。</div>
+      <div id="unreadable-downloads" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"></div>
+    </div>
 
     <!-- ======================= Module A ======================= -->
     <section class="module" id="module-a" aria-labelledby="title-a">
@@ -275,14 +279,14 @@
       <ul class="rules" id="rule-library"></ul>
     </section>
 
-    <footer>Weekly Review Mirror v0.1.5 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
+    <footer>Weekly Review Mirror v0.1.6 · 纯本地运行 · 零外部请求 · 示例均为通用虚构内容</footer>
   </div>
 
   <script id="core-logic">
     (function (root) {
       "use strict";
 
-      var VERSION = "0.1.5";
+      var VERSION = "0.1.6";
       var STORAGE_KEY = "weekly-review-mirror:v1";
       var SCHEMA = 1;
       var MIN_FIELD_LEN = 4;
@@ -898,8 +902,69 @@
         return parsed;
       }
 
-      function saveState(storage, state) {
-        try { if (!storage) return false; storage.setItem(STORAGE_KEY, serializeState(state)); return true; } catch (e) { return false; }
+      var UNREADABLE_PREFIX = STORAGE_KEY + ":unreadable:";
+
+      function listUnreadableBackups(storage) {
+        var list = [];
+        if (!storage) return list;
+        function add(key, value) {
+          if (value !== null && value !== undefined) list.push({ key: key, raw: value });
+        }
+        if (typeof storage.key === "function" && typeof storage.length === "number") {
+          var length = storage.length;
+          for (var i = 0; i < length; i++) {
+            var key = storage.key(i);
+            if (key !== null && key.indexOf(UNREADABLE_PREFIX) === 0) add(key, storage.getItem(key));
+          }
+          list.sort(function (a, b) {
+            return Number(a.key.slice(UNREADABLE_PREFIX.length)) - Number(b.key.slice(UNREADABLE_PREFIX.length));
+          });
+        } else {
+          // 兼容只提供 getItem / setItem 的存储适配器。
+          for (var n = 1; ; n++) {
+            var nextKey = UNREADABLE_PREFIX + n;
+            var value = storage.getItem(nextKey);
+            if (value === null || value === undefined) break;
+            add(nextKey, value);
+          }
+        }
+        return list;
+      }
+
+      function backupUnreadable(storage, raw) {
+        var backups = listUnreadableBackups(storage);
+        for (var i = 0; i < backups.length; i++) {
+          if (backups[i].raw === raw) return;
+        }
+        var n = 1;
+        while (storage.getItem(UNREADABLE_PREFIX + n) != null) n++;
+        var key = UNREADABLE_PREFIX + n;
+        storage.setItem(key, raw);
+        if (storage.getItem(key) !== raw) throw new Error("backup verification failed");
+      }
+
+      // 所有存档写入都经过这里；覆盖无法读取的存档前必须先保存原文。
+      function saveState(storage, state, details) {
+        var backingUp = false;
+        try {
+          if (!storage) return false;
+          var raw = storage.getItem(STORAGE_KEY);
+          if (parseState(raw).unreadable) {
+            backingUp = true;
+            backupUnreadable(storage, raw);
+            backingUp = false;
+            if (details) details.backedUp = true;
+            if (storage.getItem(STORAGE_KEY) !== raw) {
+              if (details) details.changed = true;
+              return false;
+            }
+          }
+          storage.setItem(STORAGE_KEY, serializeState(state));
+          return true;
+        } catch (e) {
+          if (details && backingUp) details.backupFailed = true;
+          return false;
+        }
       }
 
       // 以本页上次读取或保存的内容为基准，只把本页的改动应用到最新存档。
@@ -1015,7 +1080,7 @@
         buildRuleLibrary: buildRuleLibrary, computeWeeklyTrend: computeWeeklyTrend, diagnoseTrend: diagnoseTrend, buildTrendSvg: buildTrendSvg,
         organizeFragments: organizeFragments, buildWeeklyReportMarkdown: buildWeeklyReportMarkdown, cardToMarkdown: cardToMarkdown,
         parseState: parseState, serializeState: serializeState, inspectImport: inspectImport, mergeImportedState: mergeImportedState,
-        loadState: loadState, saveState: saveState, mergeConcurrentStates: mergeConcurrentStates, sampleCards: sampleCards, isoWeeksInYear: isoWeeksInYear
+        loadState: loadState, saveState: saveState, listUnreadableBackups: listUnreadableBackups, UNREADABLE_PREFIX: UNREADABLE_PREFIX, mergeConcurrentStates: mergeConcurrentStates, sampleCards: sampleCards, isoWeeksInYear: isoWeeksInYear
       };
       root.WeeklyReviewMirror = api;
       if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -1065,7 +1130,7 @@
         if (latest.unreadable) {
           pendingFragments = null;
           baseState = latest.state;
-          showStorageBanner("检测到本地记录损坏或无法读取，当前页面的记录仍保留，可先导出 JSON 备份。");
+          showStorageBanner("检测到本地记录损坏或无法读取，当前页面的记录仍保留。可下载损坏原文；保存时会先备份这份原文。");
           return true;
         }
         var result = Core.mergeConcurrentStates(baseState, state, latest.state);
@@ -1115,26 +1180,90 @@
         return true;
       }
 
+      var downloadableUnreadable = [];
+
+      function refreshUnreadableDownloads() {
+        if (!storage) return;
+        var values = [];
+        function add(value) {
+          if (values.indexOf(value) < 0) values.push(value);
+        }
+        try {
+          // 已保存的备份在前，尚未备份的当前损坏原文放在最后。
+          var saved = Core.listUnreadableBackups(storage);
+          saved.forEach(function (b) { add(b.raw); });
+        } catch (e) {
+          downloadableUnreadable.forEach(add);
+        }
+        try {
+          var current = storage.getItem(Core.STORAGE_KEY);
+          if (Core.parseState(current).unreadable) add(current);
+        } catch (e) {
+          downloadableUnreadable.forEach(add);
+        }
+        var panel = $("unreadable-panel");
+        if (values.length) panel.classList.add("show"); else panel.classList.remove("show");
+        var unchanged = values.length === downloadableUnreadable.length &&
+          values.every(function (v, i) { return v === downloadableUnreadable[i]; });
+        downloadableUnreadable = values;
+        if (!unchanged) {
+          $("unreadable-downloads").innerHTML = values.map(function (v, i) {
+            return '<button type="button" class="small" data-unreadable="' + i + '">下载损坏原文' +
+              (values.length > 1 ? " " + (i + 1) : "") + '</button>';
+          }).join("");
+        }
+      }
+
       function persist() {
-        var ok = reconcileStorage() && Core.saveState(storage, state);
+        var details = {};
+        var ok = reconcileStorage() && Core.saveState(storage, state, details);
         if (ok) {
           seenRaw = Core.serializeState(state);
           baseState = Core.parseState(seenRaw).state;
           pendingFragments = null;
+          if (details.backedUp) {
+            showStorageBanner("无法读取的旧存档已备份原文，当前页面的记录已保存。可下载损坏原文，手工修复后再导入。");
+          }
+        } else if (details.backupFailed) {
+          showStorageBanner("备份损坏存档失败（本地存储空间不足或不可用），损坏原文未覆盖，本次修改未保存。请先下载损坏原文并导出当前记录的 JSON 备份，清理存储空间或恢复本地存储后重试。");
+        } else if (details.changed) {
+          showStorageBanner("备份期间本地存档发生了变化，本次未覆盖存档，修改未保存。请重试保存。");
         } else {
           showStorageBanner("本地存储不可用或空间不足，当前修改只保留在本次打开的页面里，刷新后会丢失。请先导出 JSON 备份。");
         }
+        refreshUnreadableDownloads();
         return ok;
       }
+
+      $("unreadable-downloads").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-unreadable]");
+        if (!btn) return;
+        var index = Number(btn.getAttribute("data-unreadable"));
+        if (!Number.isInteger(index) || index < 0 || index >= downloadableUnreadable.length) return;
+        var value = downloadableUnreadable[index];
+        try {
+          downloadText("weekly-review-mirror-unreadable-" + (index + 1) + ".txt", value, "text/plain;charset=utf-8");
+        } catch (e) {
+          showStorageBanner("下载损坏原文失败，请重试。原有存储内容未改动。");
+        }
+      });
 
       window.addEventListener("storage", function (ev) {
         if (!storage) return;
         if (ev.storageArea && ev.storageArea !== storage) return;
+        if (ev.key !== null && ev.key.indexOf(Core.UNREADABLE_PREFIX) === 0) {
+          refreshUnreadableDownloads();
+          return;
+        }
         if (ev.key !== Core.STORAGE_KEY && ev.key !== null) return;
         reconcileStorage();
+        refreshUnreadableDownloads();
       });
       window.addEventListener("pageshow", function (ev) {
-        if (ev.persisted && storage) reconcileStorage();
+        if (ev.persisted && storage) {
+          reconcileStorage();
+          refreshUnreadableDownloads();
+        }
       });
 
       function showAlert(el, kind, html) {
@@ -1146,7 +1275,7 @@
       if (storageBlocked) {
         showStorageBanner("浏览器禁止使用本地存储，当前修改只保留在本次打开的页面里，刷新后会丢失。请先导出 JSON 备份。");
       } else if (loaded.recovered) {
-        showStorageBanner(loaded.dropped ? "检测到本地记录中有 " + loaded.dropped + " 条损坏数据，已自动剔除，其余记录保留。" : "检测到本地记录损坏或无法读取，已安全重置为空记录。");
+        showStorageBanner(loaded.dropped ? "检测到本地记录中有 " + loaded.dropped + " 条损坏数据，已自动剔除，其余记录保留。" : "检测到本地记录损坏或无法读取，当前显示为空记录。可下载损坏原文；保存时会先备份这份原文。");
       }
 
       // ---------- week inputs ----------
@@ -1496,6 +1625,7 @@
       }
 
       renderAll();
+      refreshUnreadableDownloads();
     })();
   </script>
 </body>
